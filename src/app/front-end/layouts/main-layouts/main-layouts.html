@@ -17,13 +17,15 @@
         <path d="M4 20c0-4 4-6 8-6s8 2 8 6z"/>
       </svg>
     </span>
-    <span class="user-info"><strong>Administrateur</strong><small>Profil {{ profil }}</small></span>
+    <span class="user-info"><strong> SUPER ADMIN</strong><small>Profil {{ profil }}</small></span>
 
     <button type="button" class="logout-icon" (click)="deconnexion()" aria-label="Déconnexion" title="Déconnexion">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <path d="M12 3v9"/>
-        <path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+           aria-hidden="true">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
       </svg>
     </button>
 
@@ -34,19 +36,15 @@
   <aside class="sidebar">
     <div class="profile-label">PROFIL {{ profil }}</div>
     <nav aria-label="Navigation principale">
-
       <a routerLink="/home/accueil" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
         <span class="nav-icon" aria-hidden="true">🏠</span> Tableau de bord
       </a>
-
       <div class="mission-nav">
         <a class="nav-link" routerLink="/home/missions" routerLinkActive="active">
           <span class="nav-icon" aria-hidden="true">■</span>
           <span>Mission</span>
         </a>
-
       </div>
-
       <div class="parametres-nav">
         <a routerLink="/home/rapports" routerLinkActive="active">
           <span class="nav-icon" aria-hidden="true">📄</span> Rapports et statistiques
@@ -59,21 +57,20 @@
           <span class="nav-chevron" [class.ouvert]="parametresOuverts()" aria-hidden="true">▾</span>
         </a>
         @if (parametresOuverts()) {
-          <ul class="parametres-liste">
-            @for (parametre of parametres; track parametre.id) {
-              <li>
-                <button type="button" [class.actif]="parametre.id === moduleActif()"
-                        (click)="choisirParametre(parametre.id)">
-                  {{ parametre.label }}
-                </button>
-              </li>
-            }
-          </ul>
+        <ul class="parametres-liste">
+          @for (parametre of parametres; track parametre.id) {
+          <li>
+            <button type="button" [class.actif]="parametre.id === moduleActif()"
+                    (click)="choisirParametre(parametre.id)">
+              {{ parametre.label }}
+            </button>
+          </li>
+          }
+        </ul>
         }
       </div>
     </nav>
   </aside>
-
   <main class="main-content">
     <div class="breadcrumb">
       <a routerLink="/home/accueil" aria-label="Accueil">⌂</a>

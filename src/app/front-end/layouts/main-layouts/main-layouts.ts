@@ -15,7 +15,7 @@ import { PARAMS } from '../../../parametre/parametre';
   templateUrl: './main-layouts.html',
 })
 export class MainLayouts implements OnDestroy {
-  readonly profil = 'ADMINISTRATEUR';
+  readonly profil = ' SUPER ADMI';
   readonly poste: string = "Direction du Systeme D'information Numerique";
   readonly parametres = PARAMS;
   readonly parametresOuverts = signal(false);

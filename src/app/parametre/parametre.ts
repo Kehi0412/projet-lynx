@@ -257,7 +257,7 @@ export const PARAMS: Param[] = [
     label: 'Type de poste',
     champs: [
       {
-        cle: 'codeType',
+        cle: 'codeTypePoste', // à adapter selon le nom réel de la propriété
         label: 'Code',
         type: 'select',
         source: 'typePosteListe',
@@ -284,6 +284,7 @@ export class Parametre implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private toast = inject(ToastrService);
+  erreurFormulaire = signal('');
 
   // SERVICES
   private anneeService = inject(AnneeExerciceService);
@@ -371,7 +372,6 @@ export class Parametre implements OnInit {
   confirmationOuverte = signal(false);
 
   // MESSAGE D'ERREUR AFFICHÉ DANS LA FENÊTRE D'AJOUT (visible au-dessus du fond assombri)
-  erreurFormulaire = signal('');
 
   // FENÊTRE DE SUPPRESSION
   suppressionOuverte = signal(false);

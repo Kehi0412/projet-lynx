@@ -39,11 +39,43 @@
       <input [type]="afficherMdp ? 'text' : 'password'"
              formControlName="motDePasse"
              placeholder="Entrez votre mot de passe" />
-      <button type="button" class="eye" (click)="afficherMdp = !afficherMdp">
-        {{ afficherMdp ? 'Masquer' : 'Afficher' }}
+      <button type="button"
+              class="eye"
+              (click)="afficherMdp = !afficherMdp"
+              [attr.aria-label]="afficherMdp ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              [attr.title]="afficherMdp ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+        <!-- Œil ouvert -->
+        <svg *ngIf="!afficherMdp"
+             viewBox="0 0 24 24"
+             width="20"
+             height="20"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+
+        <!-- Œil barré -->
+        <svg *ngIf="afficherMdp"
+             viewBox="0 0 24 24"
+             width="20"
+             height="20"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.79 21.79 0 0 1-2.16 3.19"></path>
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
       </button>
     </div>
-
 
     <label class="remember">
       <input type="checkbox" formControlName="remember" /> Se souvenir de moi
