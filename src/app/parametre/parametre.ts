@@ -365,9 +365,18 @@ export class Parametre implements OnInit {
 
   modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
   confirmationModal = viewChild.required<ElementRef<HTMLDialogElement>>('confirmationModal');
+  suppressionModal = viewChild.required<ElementRef<HTMLDialogElement>>('suppressionModal');
 
   modalOuvert = signal(false);
   confirmationOuverte = signal(false);
+
+  // MESSAGE D'ERREUR AFFICHÉ DANS LA FENÊTRE D'AJOUT (visible au-dessus du fond assombri)
+  erreurFormulaire = signal('');
+
+  // FENÊTRE DE SUPPRESSION
+  suppressionOuverte = signal(false);
+  elementASupprimer = signal('');
+  private idASupprimer: number | null = null;
 
   editId = signal<number | null>(null);
   modeEdition = computed(() => this.editId() !== null);
@@ -420,6 +429,19 @@ export class Parametre implements OnInit {
     typePosteListe: 'libelle',
     typeposte: 'libelleCourtType',
     processus: 'libelle',
+  };
+
+  // CHAMP QUI DOIT RESTER UNIQUE DANS CHAQUE MODULE
+  private readonly cleUnique: Record<string, string> = {
+    annee: 'libelleAnnee',
+    categorie: 'nom',
+    type: 'codeTypeMission',
+    agent: 'matricule',
+    poste: 'codePoste',
+    processus: 'code',
+    famille: 'codeFamille',
+    sousfamille: 'codeSousFamille',
+    typeposte: 'codeType',
   };
 
   private readonly CLE_ANNEE = 'linx_annee_en_cours';
@@ -491,8 +513,26 @@ export class Parametre implements OnInit {
     });
   }
 
-  private messageErreur(err: any, defaut: string): string {
-    if (typeof err === 'string') return err;
+  // MESSAGE D'ERREUR LISIBLE
+  // Le service transforme l'erreur en texte (« Http failure response for ... : 400 »),
+  // on en retrouve le code pour écrire une phrase claire.
+  private messageErreur(err: any, defaut: string, enregistrement = false): string {
+    const texte = typeof err === 'string' ? err : String(err?.message ?? '');
+
+    const statut: number =
+      typeof err === 'object' && err?.status !== undefined
+        ? Number(err.status)
+        : Number(/:\s*(\d{3})\b/.exec(texte)?.[1] ?? NaN);
+
+    if (statut === 0) return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
+    if (statut === 401 || statut === 403) return 'Session expirée ou accès refusé. Reconnectez-vous.';
+    if (statut >= 500) return 'Erreur du serveur. Réessayez dans un instant.';
+
+    if (enregistrement && statut === 409) return 'Cette valeur existe déjà.';
+    if (enregistrement && statut === 400) {
+      return "Le serveur a refusé ces données. Vérifiez qu'elles n'existent pas déjà.";
+    }
+
     return err?.error?.message ?? err?.error?.error ?? defaut;
   }
 
@@ -565,6 +605,10 @@ export class Parametre implements OnInit {
     this.form = this.fb.group(controles);
     this.editId.set(ligne ? Number(ligne['id']) : null);
 
+    // le message d'erreur disparaît dès que l'utilisateur modifie un champ
+    this.erreurFormulaire.set('');
+    this.form.valueChanges.subscribe(() => this.erreurFormulaire.set(''));
+
     this.confirmationOuverte.set(false);
     this.modalOuvert.set(true);
     this.modal().nativeElement.showModal();
@@ -574,6 +618,7 @@ export class Parametre implements OnInit {
     this.modal().nativeElement.close();
     this.modalOuvert.set(false);
     this.confirmationOuverte.set(false);
+    this.erreurFormulaire.set('');
     this.editId.set(null);
   }
 
@@ -604,9 +649,38 @@ export class Parametre implements OnInit {
     this.confirmationOuverte.set(false);
   }
 
+  // VALEUR SAISIE DÉJÀ ENREGISTRÉE ? (renvoie la valeur en doublon, sinon null)
+  private doublon(): string | null {
+    const cle = this.cleUnique[this.actifId()];
+    if (!cle) return null;
+
+    const saisie = String(this.form.get(cle)?.value ?? '').trim();
+    if (!saisie) return null;
+
+    const existe = this.lignes().some(
+      (l) =>
+        l['id'] !== this.editId() && // en modification, on ignore la ligne elle-même
+        String(l[cle] ?? '')
+          .trim()
+          .toLowerCase() === saisie.toLowerCase(),
+    );
+
+    return existe ? saisie : null;
+  }
+
   enregistrer() {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      return;
+    }
+
+    // Valeur déjà enregistrée : message dans la fenêtre, avant la confirmation
+    const valeurDoublon = this.doublon();
+
+    if (valeurDoublon) {
+      this.erreurFormulaire.set(
+        `« ${valeurDoublon} » existe déjà dans « ${this.actif().label} ». Veuillez saisir une autre valeur.`,
+      );
       return;
     }
 
@@ -677,7 +751,9 @@ export class Parametre implements OnInit {
         },
         error: (err: any) => {
           console.error(`Erreur enregistrement ${id}`, err);
-          this.toast.error(this.messageErreur(err, "L'enregistrement a échoué"), titre);
+
+          // la fenêtre d'ajout est ouverte : l'erreur s'affiche dedans, bien visible
+          this.erreurFormulaire.set(this.messageErreur(err, "L'enregistrement a échoué", true));
         },
       });
     }
@@ -688,22 +764,54 @@ export class Parametre implements OnInit {
     this.toast.success('Année en cours définie', this.actif().label);
   }
 
+  // ---------- SUPPRESSION ----------
+
+  // 1) ouvre la fenêtre de confirmation
   supprimer(ligneId: number) {
     const id = this.actifId();
-    const titre = this.actif().label;
 
     if (id === 'annee' && ligneId === this.anneeEnCoursId()) {
       this.toast.warning(
         "Impossible de supprimer l'année en cours. Définissez d'abord une autre année en cours.",
-        titre,
+        this.actif().label,
       );
       return;
     }
 
-    if (!confirm('Voulez-vous vraiment supprimer cet élément ?')) {
-      return;
-    }
+    // Texte affiché dans la fenêtre : le libellé de la ligne (ex. 2027)
+    const ligne = this.lignes().find((l) => l['id'] === ligneId);
+    const champ =
+      this.actif().champs.find((c) => c.cle.toLowerCase().includes('libelle')) ??
+      this.actif().champs[0];
 
+    this.elementASupprimer.set(ligne && champ ? String(ligne[champ.cle] ?? '-') : '-');
+    this.idASupprimer = ligneId;
+
+    this.suppressionOuverte.set(true);
+    this.suppressionModal().nativeElement.showModal();
+  }
+
+  annulerSuppression() {
+    this.suppressionModal().nativeElement.close();
+    this.suppressionOuverte.set(false);
+    this.idASupprimer = null;
+  }
+
+  clicFondSuppression(e: MouseEvent) {
+    if (e.target === this.suppressionModal().nativeElement) {
+      this.annulerSuppression();
+    }
+  }
+
+  // 2) après clic sur « Supprimer » (la fenêtre est fermée : le pop-up est bien visible)
+  confirmerSuppression() {
+    const ligneId = this.idASupprimer;
+    this.annulerSuppression();
+
+    if (ligneId === null) return;
+
+    const id = this.actifId();
+    const titre = this.actif().label;
     const a = this.api[id];
 
     if (a) {
