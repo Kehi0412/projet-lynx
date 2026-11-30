@@ -330,6 +330,36 @@ textarea {
   font-weight: 600;
 }
 
+/* Suppression */
+.btn-neutre {
+  border-color: #7d8791;
+  background: #7d8791;
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-neutre:hover {
+  background: #636d76;
+}
+
+.btn-supprimer {
+  border-color: #c62828;
+  background: #c62828;
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-supprimer:hover {
+  background: #a32020;
+}
+
+.confirmation > .suppr-alerte {
+  margin: -8px 0 0;
+  color: #c62828;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
 /* Responsive */
 @media (max-width: 560px) {
 
@@ -345,4 +375,7 @@ textarea {
     width: 100%;
   }
 
+}
+form .message-erreur {
+  margin: 16px 0 0;
 }

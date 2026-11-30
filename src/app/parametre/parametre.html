@@ -181,24 +181,6 @@
     </div>
 
 
-    <!-- MESSAGE D'ERREUR -->
-
-    @if (erreurFormulaire()) {
-
-      <div
-        class="message-erreur"
-        role="alert"
-        aria-live="assertive">
-
-        <span class="message-erreur-icon">!</span>
-
-        <span>{{ erreurFormulaire() }}</span>
-
-      </div>
-
-    }
-
-
     <form
       [formGroup]="form"
       (ngSubmit)="enregistrer()">
@@ -298,6 +280,19 @@
 
       </div>
 
+      <!-- MESSAGE D'ERREUR VISIBLE DANS LA FENÊTRE -->
+      @if (erreurFormulaire()) {
+
+        <div class="message-erreur" role="alert">
+
+          <span class="message-erreur-icon">!</span>
+
+          <span>{{ erreurFormulaire() }}</span>
+
+        </div>
+
+      }
+
       <div class="m-foot">
 
         <button
@@ -326,7 +321,7 @@
 </dialog>
 
 
-<!-- MODALE DE CONFIRMATION -->
+<!-- MODALE DE CONFIRMATION D'AJOUT -->
 
 <dialog
   #confirmationModal
@@ -383,6 +378,79 @@
           (click)="confirmerEnregistrement()">
 
           Confirmer
+
+        </button>
+
+      </div>
+
+    </section>
+
+  }
+
+</dialog>
+
+
+<!-- MODALE DE CONFIRMATION DE SUPPRESSION -->
+
+<dialog
+  #suppressionModal
+  class="confirmation-modal"
+  (click)="clicFondSuppression($event)">
+
+  @if (suppressionOuverte()) {
+
+    <div class="m-head">
+
+      <h2>Confirmer la suppression</h2>
+
+      <button
+        class="x"
+        type="button"
+        (click)="annulerSuppression()">
+
+        &times;
+
+      </button>
+
+    </div>
+
+    <section class="confirmation">
+
+      <p>
+
+        Voulez-vous vraiment supprimer
+
+        {{ nomElementConfirmation() }}
+
+        <strong>
+          {{ elementASupprimer() }}
+        </strong>
+
+        ?
+
+      </p>
+
+      <p class="suppr-alerte">
+        Cette action est irréversible.
+      </p>
+
+      <div class="m-foot">
+
+        <button
+          class="btn btn-neutre"
+          type="button"
+          (click)="annulerSuppression()">
+
+          Annuler
+
+        </button>
+
+        <button
+          class="btn btn-supprimer"
+          type="button"
+          (click)="confirmerSuppression()">
+
+          Supprimer
 
         </button>
 

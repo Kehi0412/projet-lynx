@@ -1,20 +1,5 @@
-import {
-  Component,
-  ElementRef,
-  OnInit,
-  computed,
-  inject,
-  signal,
-  viewChild
-} from '@angular/core';
-
-import {
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
-
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 
@@ -37,6 +22,7 @@ interface Champ {
   source?: string;
   requis?: boolean;
   pleine?: boolean;
+  valeurParDefaut?: any;
 }
 
 interface Param {
@@ -49,12 +35,11 @@ interface Param {
 type Ligne = Record<string, any>;
 
 export const PARAMS: Param[] = [
-
   // ANNÉE D'EXERCICE
   {
     id: 'annee',
     label: "Année d'exercice",
-    statut: true,
+    statut: false,
     champs: [
       { cle: 'libelleAnnee', label: 'Libellé', requis: true },
       { cle: 'theme', label: 'Thème' },
@@ -227,8 +212,19 @@ export const PARAMS: Param[] = [
     label: 'Famille',
     champs: [
       { cle: 'codeFamille', label: 'Code', requis: true },
-      { cle: 'libelle', label: 'Libellé', requis: true },
-      { cle: 'type', label: 'Type' },
+      {
+        cle: 'libelle',
+        label: 'Libellé',
+        requis: true,
+        valeurParDefaut: 'Constant',
+      },
+      {
+        cle: 'type',
+        label: 'Type',
+        type: 'select',
+        source: 'typeFamille',
+        valeurParDefaut: 'Risque',
+      },
       { cle: 'nature', label: 'Nature' },
       {
         cle: 'idSousFamille',
@@ -260,7 +256,13 @@ export const PARAMS: Param[] = [
     id: 'typeposte',
     label: 'Type de poste',
     champs: [
-      { cle: 'codeType', label: 'Code', requis: true },
+      {
+        cle: 'codeType',
+        label: 'Code',
+        type: 'select',
+        source: 'typePosteListe',
+        requis: true,
+      },
       { cle: 'libelleCourtType', label: 'Libellé court', requis: true },
       {
         cle: 'libelleLongType',
@@ -279,7 +281,6 @@ export const PARAMS: Param[] = [
   styleUrl: './parametre.css',
 })
 export class Parametre implements OnInit {
-
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private toast = inject(ToastrService);
@@ -298,70 +299,60 @@ export class Parametre implements OnInit {
 
   // CONFIGURATION DES API
   private api: Record<string, any> = {
-
     annee: {
       getAll: () => this.anneeService.getAllAnnees(),
       create: (d: any) => this.anneeService.createAnnee(d),
       update: (id: any, d: any) => this.anneeService.updateAnnee(id, d),
       delete: (id: any) => this.anneeService.deleteAnnee(id),
     },
-
     categorie: {
       getAll: () => this.categorieService.getAll(),
       create: (d: any) => this.categorieService.create(d),
       update: (id: any, d: any) => this.categorieService.update(id, d),
       delete: (id: any) => this.categorieService.delete(id),
     },
-
     type: {
       getAll: () => this.typeMissionService.getAllTypeMissions(),
       create: (d: any) => this.typeMissionService.createTypeMission(d),
       update: (id: any, d: any) => this.typeMissionService.updateTypeMission(id, d),
       delete: (id: any) => this.typeMissionService.deleteTypeMission(id),
     },
-
     agent: {
       getAll: () => this.agentService.getAll(),
       create: (d: any) => this.agentService.create(d),
       update: (id: any, d: any) => this.agentService.update(id, d),
       delete: (id: any) => this.agentService.delete(id),
     },
-
     typeposte: {
       getAll: () => this.typePosteService.getAll(),
       create: (d: any) => this.typePosteService.create(d),
       update: (id: any, d: any) => this.typePosteService.update(id, d),
       delete: (id: any) => this.typePosteService.delete(id),
     },
-
     poste: {
       getAll: () => this.posteService.getAll(),
       create: (d: any) => this.posteService.create(d),
       update: (id: any, d: any) => this.posteService.update(id, d),
       delete: (id: any) => this.posteService.delete(id),
     },
-
     processus: {
       getAll: () => this.processusService.getAll(),
       create: (d: any) => this.processusService.create(d),
       update: (id: any, d: any) => this.processusService.update(id, d),
       delete: (id: any) => this.processusService.delete(id),
     },
-
     famille: {
       getAll: () => this.familleService.getAll(),
       create: (d: any) => this.familleService.create(d),
       update: (id: any, d: any) => this.familleService.update(id, d),
       delete: (id: any) => this.familleService.delete(id),
     },
-
     sousfamille: {
       getAll: () => this.sousFamilleService.getAll(),
       create: (d: any) => this.sousFamilleService.create(d),
       update: (id: any, d: any) => this.sousFamilleService.update(id, d),
       delete: (id: any) => this.sousFamilleService.delete(id),
     },
-
     recommandation: {
       getAll: () => this.recommandationService.getAll(),
       create: (d: any) => this.recommandationService.create(d),
@@ -373,26 +364,27 @@ export class Parametre implements OnInit {
   params = PARAMS;
 
   modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
-
-  confirmationModal =
-    viewChild.required<ElementRef<HTMLDialogElement>>('confirmationModal');
+  confirmationModal = viewChild.required<ElementRef<HTMLDialogElement>>('confirmationModal');
+  suppressionModal = viewChild.required<ElementRef<HTMLDialogElement>>('suppressionModal');
 
   modalOuvert = signal(false);
   confirmationOuverte = signal(false);
 
-  // MESSAGE D'ERREUR DANS LA MODALE
-  erreurFormulaire = signal<string | null>(null);
+  // MESSAGE D'ERREUR AFFICHÉ DANS LA FENÊTRE D'AJOUT (visible au-dessus du fond assombri)
+  erreurFormulaire = signal('');
+
+  // FENÊTRE DE SUPPRESSION
+  suppressionOuverte = signal(false);
+  elementASupprimer = signal('');
+  private idASupprimer: number | null = null;
 
   editId = signal<number | null>(null);
-
   modeEdition = computed(() => this.editId() !== null);
 
   actifId = signal('annee');
-
-  actif = computed(() => this.params.find((p) => p.id === this.actifId())!);
+  actif = computed(() => this.params.find((p) => p.id === this.actifId()) ?? this.params[0]);
 
   donnees = signal<Record<string, Ligne[]>>({
-
     annee: [],
     categorie: [],
     type: [],
@@ -405,18 +397,27 @@ export class Parametre implements OnInit {
     typeposte: [],
 
     typeElement: [
-      { id: 'FAMILLE_RISQUE', libelle: 'Famille risque' },
       { id: 'SOUS_FAMILLE_RISQUE', libelle: 'Sous-famille risque' },
-      { id: 'FAMILLE_CONSTAT', libelle: 'Famille constat' },
       { id: 'SOUS_FAMILLE_CONSTAT', libelle: 'Sous-famille constat' },
+    ],
+
+    typeFamille: [
+      { id: 'Risque', libelle: 'Risque' },
+      { id: 'Constant', libelle: 'Constant' },
+    ],
+
+    typePosteListe: [
+      { id: 'CG', libelle: 'CG' },
+      { id: 'TG', libelle: 'TG' },
+      { id: 'TP', libelle: 'TP' },
+      { id: 'T', libelle: 'T' },
+      { id: 'EPN', libelle: 'EPN' },
+      { id: 'ACCD', libelle: 'ACCD' },
     ],
   });
 
   lignes = computed(() => this.donnees()[this.actifId()] ?? []);
-
-  anneeEnCours = computed(() =>
-    this.donnees()['annee'].find((l) => l['enCours'])
-  );
+  anneeEnCours = computed(() => this.donnees()['annee'].find((l) => l['enCours']));
 
   form: FormGroup = this.fb.group({});
 
@@ -424,11 +425,13 @@ export class Parametre implements OnInit {
   libelleCle: Record<string, string> = {
     famille: 'libelle',
     typeElement: 'libelle',
+    typeFamille: 'libelle',
+    typePosteListe: 'libelle',
     typeposte: 'libelleCourtType',
     processus: 'libelle',
   };
 
-  // CHAMPS UNIQUES
+  // CHAMP QUI DOIT RESTER UNIQUE DANS CHAQUE MODULE
   private readonly cleUnique: Record<string, string> = {
     annee: 'libelleAnnee',
     categorie: 'nom',
@@ -441,185 +444,130 @@ export class Parametre implements OnInit {
     typeposte: 'codeType',
   };
 
-  // ANNÉE EN COURS
   private readonly CLE_ANNEE = 'linx_annee_en_cours';
-
   private libelleEnAttente: string | null = null;
 
   anneeEnCoursId = signal<number | null>(
-    Number(localStorage.getItem('linx_annee_en_cours')) || null
+    Number(localStorage.getItem('linx_annee_en_cours')) || null,
   );
 
   private fixerAnneeEnCours(id: number | null) {
-
     this.anneeEnCoursId.set(id);
 
-    if (id === null) {
-      localStorage.removeItem(this.CLE_ANNEE);
-    } else {
-      localStorage.setItem(this.CLE_ANNEE, String(id));
-    }
+    if (id === null) localStorage.removeItem(this.CLE_ANNEE);
+    else localStorage.setItem(this.CLE_ANNEE, String(id));
 
     this.donnees.update((d) => ({
       ...d,
-      annee: d['annee'].map((l) => ({
-        ...l,
-        enCours: l['id'] === id
-      })),
+      annee: d['annee'].map((l) => ({ ...l, enCours: l['id'] === id })),
     }));
   }
 
-  // INITIALISATION
   ngOnInit() {
-
     this.route.queryParamMap.subscribe((queryParams) => {
-
       const module = queryParams.get('module');
-
       if (module && this.params.some((param) => param.id === module)) {
         this.actifId.set(module);
       }
-
     });
 
-    this.charger('annee');
-    this.charger('categorie');
-    this.charger('type');
-    this.charger('agent');
-    this.charger('typeposte');
-    this.charger('poste');
-    this.charger('processus');
-    this.charger('famille');
-    this.charger('sousfamille');
-    this.charger('recommandation');
+    for (const key of Object.keys(this.api)) {
+      this.charger(key);
+    }
   }
 
-  // CHARGEMENT API
   charger(id: string) {
-
     const a = this.api[id];
-
     if (!a) return;
 
     a.getAll().subscribe({
-
       next: (data: any) => {
-
-        console.log(`Réponse API ${id} :`, data);
-
-        let liste = Array.isArray(data)
-          ? data
-          : (data?.content ?? data?.data ?? []);
+        let liste = Array.isArray(data) ? data : (data?.content ?? data?.data ?? []);
 
         if (id === 'annee') {
-
           if (this.libelleEnAttente) {
-
             const trouvee = liste
-              .filter((l: any) =>
-                l['libelleAnnee'] === this.libelleEnAttente
-              )
+              .filter((l: any) => l['libelleAnnee'] === this.libelleEnAttente)
               .sort((x: any, y: any) => y['id'] - x['id'])[0];
 
             this.libelleEnAttente = null;
 
             if (trouvee) {
               this.anneeEnCoursId.set(trouvee['id']);
-
-              localStorage.setItem(
-                this.CLE_ANNEE,
-                String(trouvee['id'])
-              );
+              localStorage.setItem(this.CLE_ANNEE, String(trouvee['id']));
             }
           }
 
           const courante = this.anneeEnCoursId();
-
-          liste = liste.map((l: any) => ({
-            ...l,
-            enCours: l['id'] === courante
-          }));
+          liste = liste.map((l: any) => ({ ...l, enCours: l['id'] === courante }));
         }
 
         this.donnees.update((d) => ({
           ...d,
           [id]: liste,
         }));
-
       },
-
       error: (err: any) => {
         console.error(`Erreur chargement ${id}`, err);
       },
-
     });
   }
 
-  // MESSAGE D'ERREUR
-  private messageErreur(err: any, defaut: string): string {
+  // MESSAGE D'ERREUR LISIBLE
+  // Le service transforme l'erreur en texte (« Http failure response for ... : 400 »),
+  // on en retrouve le code pour écrire une phrase claire.
+  private messageErreur(err: any, defaut: string, enregistrement = false): string {
+    const texte = typeof err === 'string' ? err : String(err?.message ?? '');
 
-    if (typeof err === 'string') return err;
+    const statut: number =
+      typeof err === 'object' && err?.status !== undefined
+        ? Number(err.status)
+        : Number(/:\s*(\d{3})\b/.exec(texte)?.[1] ?? NaN);
 
-    return (
-      err?.error?.message ??
-      err?.error?.error ??
-      defaut
-    );
+    if (statut === 0) return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
+    if (statut === 401 || statut === 403) return 'Session expirée ou accès refusé. Reconnectez-vous.';
+    if (statut >= 500) return 'Erreur du serveur. Réessayez dans un instant.';
+
+    if (enregistrement && statut === 409) return 'Cette valeur existe déjà.';
+    if (enregistrement && statut === 400) {
+      return "Le serveur a refusé ces données. Vérifiez qu'elles n'existent pas déjà.";
+    }
+
+    return err?.error?.message ?? err?.error?.error ?? defaut;
   }
 
-  // OPTIONS DES LISTES DÉROULANTES
   options(source: string) {
     return this.donnees()[source] ?? [];
   }
 
   libelle(source: string, id: any) {
-
     const l = this.options(source).find((x) => x['id'] == id);
-
     if (!l) return '-';
-
     return (
-      l[this.libelleCle[source]] ??
-      l['libelle'] ??
-      l['libelleLong'] ??
-      l['libelleCourt'] ??
-      '-'
+      l[this.libelleCle[source]] ?? l['libelle'] ?? l['libelleLong'] ?? l['libelleCourt'] ?? '-'
     );
   }
 
-  // CONFIRMATION
   valeurConfirmation(champ: Champ): string {
-
     const valeur = this.form.get(champ.cle)?.value;
 
-    if (champ.type === 'password') {
-      return valeur ? '••••••' : '-';
-    }
-
+    if (champ.type === 'password') return valeur ? '••••••' : '-';
     if (champ.type === 'select') {
       return this.libelle(champ.source!, valeur);
     }
 
-    return valeur === null || valeur === undefined || valeur === ''
-      ? '-'
-      : String(valeur);
+    return valeur === null || valeur === undefined || valeur === '' ? '-' : String(valeur);
   }
 
   libelleConfirmation(): string {
-
     const champLibelle = this.actif().champs.find((champ) =>
-      champ.cle.toLowerCase().includes('libelle')
+      champ.cle.toLowerCase().includes('libelle'),
     );
-
     const champAffiche = champLibelle ?? this.actif().champs[0];
-
-    return champAffiche
-      ? this.valeurConfirmation(champAffiche)
-      : '-';
+    return champAffiche ? this.valeurConfirmation(champAffiche) : '-';
   }
 
   nomElementConfirmation(): string {
-
     const noms: Record<string, string> = {
       annee: 'l’année',
       categorie: 'la catégorie',
@@ -636,30 +584,18 @@ export class Parametre implements OnInit {
     return noms[this.actifId()] ?? this.actif().label.toLowerCase();
   }
 
-  // CHANGEMENT D'ONGLET
   choisir(id: string) {
-
     this.actifId.set(id);
-
     this.charger(id);
   }
 
-  // OUVERTURE DU FORMULAIRE
   ouvrir(ligne?: Ligne) {
-
-    this.erreurFormulaire.set(null);
-
     const p = this.actif();
-
     const controles: Record<string, any> = {};
 
     for (const c of p.champs) {
-
-      controles[c.cle] = [
-        ligne?.[c.cle] ?? '',
-        c.requis ? Validators.required : []
-      ];
-
+      const valeurInitiale = ligne?.[c.cle] ?? c.valeurParDefaut ?? '';
+      controles[c.cle] = [valeurInitiale, c.requis ? Validators.required : []];
     }
 
     if (p.statut) {
@@ -667,110 +603,84 @@ export class Parametre implements OnInit {
     }
 
     this.form = this.fb.group(controles);
-
     this.editId.set(ligne ? Number(ligne['id']) : null);
+
+    // le message d'erreur disparaît dès que l'utilisateur modifie un champ
+    this.erreurFormulaire.set('');
+    this.form.valueChanges.subscribe(() => this.erreurFormulaire.set(''));
 
     this.confirmationOuverte.set(false);
     this.modalOuvert.set(true);
-
     this.modal().nativeElement.showModal();
   }
 
-  // FERMETURE
   fermer() {
-
     this.modal().nativeElement.close();
-
     this.modalOuvert.set(false);
     this.confirmationOuverte.set(false);
-
+    this.erreurFormulaire.set('');
     this.editId.set(null);
-
-    this.erreurFormulaire.set(null);
   }
 
   clicFond(e: MouseEvent) {
-
     if (e.target === this.modal().nativeElement) {
       this.fermer();
     }
   }
 
   clicFondConfirmation(e: MouseEvent) {
-
     if (e.target === this.confirmationModal().nativeElement) {
       this.annulerConfirmation();
     }
   }
 
-  // DEMANDER CONFIRMATION
   demanderConfirmation() {
-
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     this.confirmationOuverte.set(true);
-
     this.confirmationModal().nativeElement.showModal();
   }
 
   annulerConfirmation() {
-
     this.confirmationModal().nativeElement.close();
-
     this.confirmationOuverte.set(false);
   }
 
-  // VÉRIFICATION DES DOUBLONS
+  // VALEUR SAISIE DÉJÀ ENREGISTRÉE ? (renvoie la valeur en doublon, sinon null)
   private doublon(): string | null {
-
     const cle = this.cleUnique[this.actifId()];
-
     if (!cle) return null;
 
-    const saisie = String(
-      this.form.get(cle)?.value ?? ''
-    ).trim();
-
+    const saisie = String(this.form.get(cle)?.value ?? '').trim();
     if (!saisie) return null;
 
     const existe = this.lignes().some(
       (l) =>
-        l['id'] !== this.editId() &&
+        l['id'] !== this.editId() && // en modification, on ignore la ligne elle-même
         String(l[cle] ?? '')
           .trim()
-          .toLowerCase() === saisie.toLowerCase()
+          .toLowerCase() === saisie.toLowerCase(),
     );
 
     return existe ? saisie : null;
   }
 
-  // ENREGISTREMENT
   enregistrer() {
-
-    this.erreurFormulaire.set(null);
-
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    // VÉRIFICATION DES DOUBLONS
+    // Valeur déjà enregistrée : message dans la fenêtre, avant la confirmation
     const valeurDoublon = this.doublon();
 
     if (valeurDoublon) {
-
-      const nom = this.nomElementConfirmation();
-
-      const nomMajuscule =
-        nom.charAt(0).toUpperCase() + nom.slice(1);
-
       this.erreurFormulaire.set(
-        `${nomMajuscule} « ${valeurDoublon} » est déjà enregistré(e).`
+        `« ${valeurDoublon} » existe déjà dans « ${this.actif().label} ». Veuillez saisir une autre valeur.`,
       );
-
       return;
     }
 
@@ -783,197 +693,138 @@ export class Parametre implements OnInit {
   }
 
   confirmerEnregistrement() {
-
     this.annulerConfirmation();
-
     this.enregistrerDefinitivement();
   }
 
-  // ENREGISTREMENT DÉFINITIF
   private enregistrerDefinitivement() {
-
     const id = this.actifId();
-
     const titre = this.actif().label;
 
     const valeurs: Record<string, any> = {
       ...this.form.getRawValue(),
     };
 
-    // CONVERSION DES IDENTIFIANTS EN NOMBRES
     for (const champ of this.actif().champs) {
+      const val = valeurs[champ.cle];
+      if (val === '' || val === null || val === undefined) continue;
 
-      if (
-        (champ.type === 'number' || champ.type === 'select') &&
-        valeurs[champ.cle] !== '' &&
-        valeurs[champ.cle] !== null
-      ) {
-
-        const valeur = Number(valeurs[champ.cle]);
-
-        if (!Number.isNaN(valeur)) {
-          valeurs[champ.cle] = valeur;
-        }
-
+      if (champ.type === 'number') {
+        const num = Number(val);
+        if (!Number.isNaN(num)) valeurs[champ.cle] = num;
+      } else if (champ.type === 'select' && typeof val === 'number') {
+        valeurs[champ.cle] = val;
+      } else if (champ.type === 'select' && typeof val === 'string' && /^\d+$/.test(val.trim())) {
+        valeurs[champ.cle] = Number(val);
       }
     }
 
-    // LE STATUT EN COURS N'EXISTE PAS CÔTÉ API
     const enCours = !!valeurs['enCours'];
-
     delete valeurs['enCours'];
 
     const editId = this.editId();
-
     const a = this.api[id];
 
     if (a) {
-
-      console.log('Données envoyées à l’API :', valeurs);
-
-      const requete =
-        editId !== null
-          ? a.update(editId, valeurs)
-          : a.create(valeurs);
+      const requete = editId !== null ? a.update(editId, valeurs) : a.create(valeurs);
 
       requete.subscribe({
-
         next: (response: any) => {
-
-          console.log('Enregistrement réussi :', response);
-
-          // MÉMORISER L'ANNÉE EN COURS
           if (id === 'annee') {
-
             const idAnnee = editId ?? response?.id ?? null;
 
             if (enCours) {
-
               if (idAnnee !== null) {
-
                 this.anneeEnCoursId.set(idAnnee);
-
-                localStorage.setItem(
-                  this.CLE_ANNEE,
-                  String(idAnnee)
-                );
-
+                localStorage.setItem(this.CLE_ANNEE, String(idAnnee));
               } else {
-
-                this.libelleEnAttente =
-                  String(valeurs['libelleAnnee']);
-
+                this.libelleEnAttente = String(valeurs['libelleAnnee']);
               }
-
-            } else if (
-              editId !== null &&
-              editId === this.anneeEnCoursId()
-            ) {
-
+            } else if (editId !== null && editId === this.anneeEnCoursId()) {
               this.fixerAnneeEnCours(null);
-
             }
           }
 
           this.charger(id);
-
           this.fermer();
-
-          this.toast.success(
-            editId !== null
-              ? 'Modifié avec succès'
-              : 'Ajouté avec succès',
-            titre
-          );
-
+          this.toast.success(editId !== null ? 'Modifié avec succès' : 'Ajouté avec succès', titre);
         },
-
         error: (err: any) => {
-
           console.error(`Erreur enregistrement ${id}`, err);
 
-          console.error('Détail du serveur :', err.error);
-
-          // AFFICHER L'ERREUR DANS LA MODALE
-          this.erreurFormulaire.set(
-            this.messageErreur(
-              err,
-              "L'enregistrement a échoué"
-            )
-          );
-
+          // la fenêtre d'ajout est ouverte : l'erreur s'affiche dedans, bien visible
+          this.erreurFormulaire.set(this.messageErreur(err, "L'enregistrement a échoué", true));
         },
-
       });
-
     }
   }
 
-  // DÉFINIR ANNÉE EN COURS
   definirEnCours(ligneId: number) {
-
     this.fixerAnneeEnCours(ligneId);
-
-    this.toast.success(
-      'Année en cours définie',
-      this.actif().label
-    );
+    this.toast.success('Année en cours définie', this.actif().label);
   }
 
-  // SUPPRESSION
-  supprimer(ligneId: number) {
+  // ---------- SUPPRESSION ----------
 
+  // 1) ouvre la fenêtre de confirmation
+  supprimer(ligneId: number) {
     const id = this.actifId();
 
-    const titre = this.actif().label;
-
-    if (
-      id === 'annee' &&
-      ligneId === this.anneeEnCoursId()
-    ) {
-
+    if (id === 'annee' && ligneId === this.anneeEnCoursId()) {
       this.toast.warning(
         "Impossible de supprimer l'année en cours. Définissez d'abord une autre année en cours.",
-        titre
+        this.actif().label,
       );
-
       return;
     }
 
-    if (!confirm('Voulez-vous vraiment supprimer cet élément ?')) {
-      return;
-    }
+    // Texte affiché dans la fenêtre : le libellé de la ligne (ex. 2027)
+    const ligne = this.lignes().find((l) => l['id'] === ligneId);
+    const champ =
+      this.actif().champs.find((c) => c.cle.toLowerCase().includes('libelle')) ??
+      this.actif().champs[0];
 
+    this.elementASupprimer.set(ligne && champ ? String(ligne[champ.cle] ?? '-') : '-');
+    this.idASupprimer = ligneId;
+
+    this.suppressionOuverte.set(true);
+    this.suppressionModal().nativeElement.showModal();
+  }
+
+  annulerSuppression() {
+    this.suppressionModal().nativeElement.close();
+    this.suppressionOuverte.set(false);
+    this.idASupprimer = null;
+  }
+
+  clicFondSuppression(e: MouseEvent) {
+    if (e.target === this.suppressionModal().nativeElement) {
+      this.annulerSuppression();
+    }
+  }
+
+  // 2) après clic sur « Supprimer » (la fenêtre est fermée : le pop-up est bien visible)
+  confirmerSuppression() {
+    const ligneId = this.idASupprimer;
+    this.annulerSuppression();
+
+    if (ligneId === null) return;
+
+    const id = this.actifId();
+    const titre = this.actif().label;
     const a = this.api[id];
 
     if (a) {
-
       a.delete(ligneId).subscribe({
-
         next: () => {
-
           this.charger(id);
-
-          this.toast.success(
-            'Supprimé avec succès',
-            titre
-          );
-
+          this.toast.success('Supprimé avec succès', titre);
         },
-
         error: (err: any) => {
-
           console.error(`Erreur suppression ${id}`, err);
-
-          this.toast.error(
-            this.messageErreur(err, 'La suppression a échoué'),
-            titre
-          );
-
+          this.toast.error(this.messageErreur(err, 'La suppression a échoué'), titre);
         },
-
       });
-
     }
   }
 }
