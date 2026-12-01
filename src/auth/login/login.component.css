@@ -12,11 +12,11 @@
 .login-card {
   font-family: 'Poppins', sans-serif;
   position: relative;
-  width: 520px;
+  width: 440px;
   max-width: 92%;
-  padding: 34px 40px 22px;
+  padding: 24px 30px 18px;
   box-sizing: border-box;
-  border-radius: 22px;
+  border-radius: 20px;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.75);
   background: linear-gradient(135deg,
@@ -39,8 +39,8 @@
 }
 
 .wave { position: absolute; pointer-events: none; z-index: 0; }
-.wave-top    { top: 0;    left: 0;  width: 62%; height: 120px; }
-.wave-bottom { bottom: 0; right: 0; width: 52%; height: 110px; }
+.wave-top    { top: 0;    left: 0;  width: 60%; height: 95px; }
+.wave-bottom { bottom: 0; right: 0; width: 50%; height: 90px; }
 
 .login-header, .intro, form, .login-footer { position: relative; z-index: 1; }
 
@@ -49,14 +49,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 14px;
   background: none;
   padding: 0;
   color: inherit;
 }
 .logo-wrap {
-  width: 90px;
-  height: 90px;
+  width: 72px;
+  height: 72px;
   margin: 0;
   background: transparent;
   box-shadow: none;
@@ -67,14 +67,14 @@
   justify-content: center;
 }
 .logo-wrap img {
-  width: 90px;
-  height: 90px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
 }
-.brand-sep { width: 2px; height: 70px; background: #1b6b3a; }
+.brand-sep { width: 2px; height: 54px; background: #1b6b3a; }
 .brand-text h2 {
   margin: 0;
-  font-size: 58px;
+  font-size: 44px;
   font-weight: 800;
   line-height: 1;
   background: linear-gradient(180deg, #ff8a00, #e8650a);
@@ -83,8 +83,8 @@
   color: transparent;
 }
 .brand-text p {
-  margin: 4px 0 0;
-  font-size: 16px;
+  margin: 3px 0 0;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.2px;
   color: #1b6b3a;
@@ -92,10 +92,10 @@
 
 .intro {
   text-align: center;
-  font-size: 17px;
-  line-height: 1.45;
+  font-size: 14.5px;
+  line-height: 1.4;
   color: #2b2b2b;
-  margin: 14px 0 6px;
+  margin: 10px 0 4px;
 }
 
 /* ---------- Formulaire ---------- */
@@ -103,21 +103,21 @@ form { padding: 0; }
 
 label {
   display: block;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: #1b6b3a;
-  margin: 14px 0 6px;
+  margin: 11px 0 5px;
 }
 
 .field {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 56px;
-  padding: 0 16px;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
   box-sizing: border-box;
   border: 1px solid #cfcfcf;
-  border-radius: 18px;
+  border-radius: 15px;
   background: linear-gradient(180deg, #fbfbfb, #ececec);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 0 #fff;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -138,7 +138,7 @@ label {
   border: none;
   border-radius: 0;
   background: transparent;
-  font: 400 18px 'Poppins', sans-serif;
+  font: 400 15.5px 'Poppins', sans-serif;
   color: #222;
   outline: none;
 }
@@ -150,7 +150,7 @@ label {
   padding: 0;
   border: none;
   background: none;
-  font: 700 14px 'Poppins', sans-serif;
+  font: 700 13px 'Poppins', sans-serif;
   color: #1b6b3a;
   cursor: pointer;
 }
@@ -159,37 +159,48 @@ label {
 .remember {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 14px 0 0;
-  font-size: 14px;
+  gap: 8px;
+  margin: 11px 0 0;
+  font-size: 13px;
   font-weight: 400;
   color: #222;
   cursor: pointer;
 }
-.remember input { width: 18px; height: 18px; accent-color: #159447; }
+.remember input { width: 16px; height: 16px; accent-color: #159447; }
 
 /* ---------- Messages ---------- */
 .alert {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  z-index: 2147483647;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 16px;
+  max-width: 420px;
+  margin: 0;
   padding: 12px 16px;
   border-radius: 14px;
+  font-family: 'Poppins', sans-serif;
   font-size: 14px;
   font-weight: 500;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.16);
   animation: alert-in 0.25s ease;
 }
 .alert-icon {
-  flex: none;
+  flex: 0 0 22px;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
+  line-height: 1;
   color: #fff;
 }
 .alert-error {
@@ -212,19 +223,24 @@ label {
 
 /* ---------- Bouton ---------- */
 .btn-connexion {
-  display: flex;
+  display: flex !important;
+  visibility: visible !important;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  height: 60px;
-  margin-top: 20px;
+  min-height: 50px;
+  height: 50px;
+  margin-top: 16px;
   border: none;
-  border-radius: 20px;
-  font: 700 20px 'Poppins', sans-serif;
+  border-radius: 16px;
+  position: relative;
+  z-index: 2;
+  font: 700 17px 'Poppins', sans-serif;
   color: #fff !important;
   cursor: pointer;
-  background: linear-gradient(90deg, #f57c00 0%, #f59a00 40%, #2a9d3f 75%, #159447 100%);
+  background-color: #159447 !important;
+  background-image: linear-gradient(90deg, #f57c00 0%, #f59a00 40%, #2a9d3f 75%, #159447 100%) !important;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition: filter 0.2s ease;
 }
@@ -233,8 +249,8 @@ label {
 
 .btn-connexion.loading::before {
   content: '';
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   border: 3px dashed #fff;
   animation: spin 1s linear infinite;
@@ -244,30 +260,20 @@ label {
 /* ---------- Pied ---------- */
 .login-footer {
   text-align: center;
-  margin-top: 22px;
-  font-size: 13px;
+  margin-top: 16px;
+  font-size: 12px;
   color: #1b6b3a;
 }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 480px) {
-  .login-card { padding: 28px 20px 18px; }
-  .brand-text h2 { font-size: 42px; }
-  .logo-wrap, .logo-wrap img { width: 68px; height: 68px; }
-}
-.btn-connexion {
-  display: flex !important;
-  visibility: visible !important;
-  position: relative;
-  z-index: 2;
-  min-height: 60px;
-  width: 100%;
-  margin-top: 20px;
-  background-color: #159447 !important;
-  background-image: linear-gradient(90deg, #f57c00 0%, #f59a00 40%, #2a9d3f 75%, #159447 100%) !important;
-  color: #fff !important;
-  border: none;
-  border-radius: 20px;
-  align-items: center;
-  justify-content: center;
+  .login-card { padding: 22px 18px 16px; }
+  .brand-text h2 { font-size: 36px; }
+  .logo-wrap, .logo-wrap img { width: 58px; height: 58px; }
+  .alert {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    max-width: none;
+  }
 }

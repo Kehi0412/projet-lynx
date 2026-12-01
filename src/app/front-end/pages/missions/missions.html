@@ -30,23 +30,23 @@
     </tr>
     </thead>
     <tbody>
-      @for (m of filteredMissions(); track m.id) {
-        <tr>
-          <td>{{ m.code }}</td>
-          <td>{{ m.dateDebut }}</td>
-          <td>{{ m.dateFin }}</td>
-          <td>{{ m.libelleAnnee }}</td>
-          <td>{{ m.codeTypeMission }}</td>
-          <td>{{ m.codePoste }} — {{ m.localisation }}</td>
-          <td>{{ m.chefPoste }}</td>
-          <td class="actions">
-            <button type="button" class="icone" (click)="ouvrir(m)" title="Modifier" aria-label="Modifier">✏️</button>
-            <button type="button" class="icone" (click)="supprimer(m.id)" title="Supprimer" aria-label="Supprimer">🗑</button>
-          </td>
-        </tr>
-      } @empty {
-        <tr><td colspan="8" class="vide">Aucune mission dans cet onglet. Cliquez sur « Ajouter ».</td></tr>
-      }
+    @for (m of filteredMissions(); track m.id) {
+    <tr>
+      <td>{{ m.code }}</td>
+      <td>{{ m.dateDebut }}</td>
+      <td>{{ m.dateFin }}</td>
+      <td>{{ m.libelleAnnee }}</td>
+      <td>{{ m.codeTypeMission }}</td>
+      <td>{{ m.codePoste }} — {{ m.localisation }}</td>
+      <td>{{ m.chefPoste }}</td>
+      <td class="actions">
+        <button type="button" class="icone" (click)="ouvrir(m)" title="Modifier" aria-label="Modifier">✏️</button>
+        <button type="button" class="icone" (click)="demanderSuppression(m.id)" title="Supprimer" aria-label="Supprimer">🗑</button>
+      </td>
+    </tr>
+    } @empty {
+    <tr><td colspan="8" class="vide">Aucune mission dans cet onglet. Cliquez sur « Ajouter ».</td></tr>
+    }
     </tbody>
   </table>
 </div>
@@ -54,7 +54,7 @@
 <dialog #modal (click)="clicFond($event)">
   <div class="m-head">
     <h2>{{ editId() !== null ? 'Modifier la mission' : 'Ajouter une mission' }}</h2>
-    <button class="x" type="button" (click)="fermer()" aria-label="Fermer">&times;</button>
+    <button class="x" type="button" (click)="fermer()" aria-label="Fermer">×</button>
   </div>
 
   <form [formGroup]="form" (ngSubmit)="enregistrer()">
@@ -63,7 +63,7 @@
         <label for="codeMission">Code mission</label>
         <input id="codeMission" formControlName="codeMission">
         @if (form.controls.codeMission.touched && form.controls.codeMission.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
       </div>
 
@@ -71,7 +71,7 @@
         <label for="localisation">Localisation</label>
         <input id="localisation" formControlName="localisation">
         @if (form.controls.localisation.touched && form.controls.localisation.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
       </div>
 
@@ -79,7 +79,7 @@
         <label for="dateDebut">Date de début</label>
         <input id="dateDebut" type="date" formControlName="dateDebut">
         @if (form.controls.dateDebut.touched && form.controls.dateDebut.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
       </div>
 
@@ -87,10 +87,10 @@
         <label for="dateFin">Date de fin</label>
         <input id="dateFin" type="date" formControlName="dateFin">
         @if (form.controls.dateFin.touched && form.controls.dateFin.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
         @if (form.hasError('datesInvalides')) {
-          <div class="err">La date de fin doit suivre la date de début.</div>
+        <div class="err">La date de fin doit suivre la date de début.</div>
         }
       </div>
 
@@ -99,11 +99,11 @@
         <select id="idAnnee" formControlName="idAnnee">
           <option [ngValue]="0" disabled>Choisir…</option>
           @for (a of annees(); track a['id']) {
-            <option [ngValue]="a['id']">{{ etiquette(a, 'libelleAnnee') }}</option>
+          <option [ngValue]="a['id']">{{ etiquette(a, 'libelleAnnee') }}</option>
           }
         </select>
         @if (form.controls.idAnnee.touched && form.controls.idAnnee.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
       </div>
 
@@ -112,11 +112,11 @@
         <select id="idTypeMission" formControlName="idTypeMission">
           <option [ngValue]="0" disabled>Choisir…</option>
           @for (t of typesMission(); track t['id']) {
-            <option [ngValue]="t['id']">{{ etiquette(t, 'categorieMission', 'codeTypeMission') }}</option>
+          <option [ngValue]="t['id']">{{ etiquette(t, 'categorieMission', 'codeTypeMission') }}</option>
           }
         </select>
         @if (form.controls.idTypeMission.touched && form.controls.idTypeMission.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
       </div>
 
@@ -125,11 +125,11 @@
         <select id="idPoste" formControlName="idPoste">
           <option [ngValue]="0" disabled>Choisir…</option>
           @for (p of postes(); track p['id']) {
-            <option [ngValue]="p['id']">{{ etiquette(p, 'libellePoste', 'nomPoste', 'codePoste') }}</option>
+          <option [ngValue]="p['id']">{{ etiquette(p, 'libellePoste', 'nomPoste', 'codePoste') }}</option>
           }
         </select>
         @if (form.controls.idPoste.touched && form.controls.idPoste.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
       </div>
 
@@ -137,7 +137,7 @@
         <label for="chefPoste">Chef de poste</label>
         <input id="chefPoste" formControlName="chefPoste">
         @if (form.controls.chefPoste.touched && form.controls.chefPoste.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
       </div>
 
@@ -150,7 +150,7 @@
         <label for="objet">Objet de la mission</label>
         <textarea id="objet" formControlName="objet"></textarea>
         @if (form.controls.objet.touched && form.controls.objet.invalid) {
-          <div class="err">Ce champ est obligatoire.</div>
+        <div class="err">Ce champ est obligatoire.</div>
         }
       </div>
     </div>
@@ -162,4 +162,15 @@
       </button>
     </div>
   </form>
+</dialog>
+
+<dialog #modalSuppression class="confirm-dialog" (click)="$event.target === modalSuppression && annulerSuppression()">
+  <div class="confirm-box">
+    <h3>Confirmation de suppression</h3>
+    <p>Voulez-vous vraiment supprimer cette mission ?</p>
+    <div class="confirm-actions">
+      <button type="button" class="btn-annuler" (click)="annulerSuppression()">Annuler</button>
+      <button type="button" class="btn-supprimer" (click)="confirmerSuppression()">Supprimer</button>
+    </div>
+  </div>
 </dialog>

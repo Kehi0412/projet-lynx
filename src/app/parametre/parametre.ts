@@ -23,6 +23,7 @@ interface Champ {
   requis?: boolean;
   pleine?: boolean;
   valeurParDefaut?: any;
+  chiffresUniquement?: boolean;
 }
 
 interface Param {
@@ -35,18 +36,15 @@ interface Param {
 type Ligne = Record<string, any>;
 
 export const PARAMS: Param[] = [
-  // ANNÉE D'EXERCICE
   {
     id: 'annee',
     label: "Année d'exercice",
     statut: false,
     champs: [
-      { cle: 'libelleAnnee', label: 'Libellé', requis: true },
+      { cle: 'libelleAnnee', label: 'Libellé', requis: true, chiffresUniquement: true },
       { cle: 'theme', label: 'Thème' },
     ],
   },
-
-  // CATÉGORIE
   {
     id: 'categorie',
     label: 'Catégorie',
@@ -56,13 +54,12 @@ export const PARAMS: Param[] = [
       {
         cle: 'idTypeMission',
         label: 'Type de mission',
-        type: 'number',
+        type: 'select',
+        source: 'type',
         requis: true,
       },
     ],
   },
-
-  // TYPE DE MISSION
   {
     id: 'type',
     label: 'Type de mission',
@@ -71,8 +68,6 @@ export const PARAMS: Param[] = [
       { cle: 'categorieMission', label: 'Catégorie de mission', requis: true },
     ],
   },
-
-  // AGENT
   {
     id: 'agent',
     label: 'Agent',
@@ -93,8 +88,6 @@ export const PARAMS: Param[] = [
       },
     ],
   },
-
-  // POSTE
   {
     id: 'poste',
     label: 'Poste',
@@ -128,8 +121,6 @@ export const PARAMS: Param[] = [
       },
     ],
   },
-
-  // PROCESSUS
   {
     id: 'processus',
     label: 'Processus',
@@ -145,8 +136,6 @@ export const PARAMS: Param[] = [
       },
     ],
   },
-
-  // RECOMMANDATION
   {
     id: 'recommandation',
     label: 'Recommandation',
@@ -194,7 +183,8 @@ export const PARAMS: Param[] = [
       {
         cle: 'idSousFamille',
         label: 'Identifiant de sous-famille',
-        type: 'number',
+        type: 'select',
+        source: 'sousFamilleChoix',
         requis: true,
       },
       {
@@ -202,11 +192,10 @@ export const PARAMS: Param[] = [
         label: 'Identifiant de mission',
         type: 'number',
         requis: true,
+        chiffresUniquement: true,
       },
     ],
   },
-
-  // FAMILLE
   {
     id: 'famille',
     label: 'Famille',
@@ -229,13 +218,12 @@ export const PARAMS: Param[] = [
       {
         cle: 'idSousFamille',
         label: 'Sous-famille',
-        type: 'number',
+        type: 'select',
+        source: 'sousfamille',
         requis: true,
       },
     ],
   },
-
-  // SOUS-FAMILLE
   {
     id: 'sousfamille',
     label: 'Sous-famille',
@@ -250,14 +238,12 @@ export const PARAMS: Param[] = [
       },
     ],
   },
-
-  // TYPE DE POSTE
   {
     id: 'typeposte',
     label: 'Type de poste',
     champs: [
       {
-        cle: 'codeTypePoste', // à adapter selon le nom réel de la propriété
+        cle: 'codeTypePoste',
         label: 'Code',
         type: 'select',
         source: 'typePosteListe',
@@ -286,7 +272,6 @@ export class Parametre implements OnInit {
   private toast = inject(ToastrService);
   erreurFormulaire = signal('');
 
-  // SERVICES
   private anneeService = inject(AnneeExerciceService);
   private agentService = inject(AgentService);
   private categorieService = inject(CategorieService);
@@ -298,7 +283,6 @@ export class Parametre implements OnInit {
   private typeMissionService = inject(TypeMissionService);
   private typePosteService = inject(TypePosteService);
 
-  // CONFIGURATION DES API
   private api: Record<string, any> = {
     annee: {
       getAll: () => this.anneeService.getAllAnnees(),
@@ -367,14 +351,14 @@ export class Parametre implements OnInit {
   modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
   confirmationModal = viewChild.required<ElementRef<HTMLDialogElement>>('confirmationModal');
   suppressionModal = viewChild.required<ElementRef<HTMLDialogElement>>('suppressionModal');
+  clotureModal = viewChild.required<ElementRef<HTMLDialogElement>>('clotureModal');
 
   modalOuvert = signal(false);
   confirmationOuverte = signal(false);
-
-  // MESSAGE D'ERREUR AFFICHÉ DANS LA FENÊTRE D'AJOUT (visible au-dessus du fond assombri)
-
-  // FENÊTRE DE SUPPRESSION
   suppressionOuverte = signal(false);
+  clotureOuverte = signal(false);
+  enClotureTout = signal(false);
+
   elementASupprimer = signal('');
   private idASupprimer: number | null = null;
 
@@ -395,6 +379,11 @@ export class Parametre implements OnInit {
     famille: [],
     sousfamille: [],
     typeposte: [],
+
+    sousFamilleChoix: [
+      { id: 'SOUS_FAMILLE_RISQUE', libelle: 'Sous-famille risque' },
+      { id: 'SOUS_FAMILLE_CONSTANT', libelle: 'Sous-famille constant' },
+    ],
 
     typeElement: [
       { id: 'SOUS_FAMILLE_RISQUE', libelle: 'Sous-famille risque' },
@@ -421,17 +410,18 @@ export class Parametre implements OnInit {
 
   form: FormGroup = this.fb.group({});
 
-  // LIBELLÉS DES LISTES DÉROULANTES
   libelleCle: Record<string, string> = {
+    type: 'categorieMission',
     famille: 'libelle',
+    sousfamille: 'libelleSousFamille',
     typeElement: 'libelle',
     typeFamille: 'libelle',
     typePosteListe: 'libelle',
     typeposte: 'libelleCourtType',
     processus: 'libelle',
+    sousFamilleChoix: 'libelle',
   };
 
-  // CHAMP QUI DOIT RESTER UNIQUE DANS CHAQUE MODULE
   private readonly cleUnique: Record<string, string> = {
     annee: 'libelleAnnee',
     categorie: 'nom',
@@ -513,9 +503,6 @@ export class Parametre implements OnInit {
     });
   }
 
-  // MESSAGE D'ERREUR LISIBLE
-  // Le service transforme l'erreur en texte (« Http failure response for ... : 400 »),
-  // on en retrouve le code pour écrire une phrase claire.
   private messageErreur(err: any, defaut: string, enregistrement = false): string {
     const texte = typeof err === 'string' ? err : String(err?.message ?? '');
 
@@ -595,7 +582,16 @@ export class Parametre implements OnInit {
 
     for (const c of p.champs) {
       const valeurInitiale = ligne?.[c.cle] ?? c.valeurParDefaut ?? '';
-      controles[c.cle] = [valeurInitiale, c.requis ? Validators.required : []];
+      const validateurs = [];
+
+      if (c.requis) {
+        validateurs.push(Validators.required);
+      }
+      if (c.chiffresUniquement) {
+        validateurs.push(Validators.pattern(/^\d+$/));
+      }
+
+      controles[c.cle] = [valeurInitiale, validateurs];
     }
 
     if (p.statut) {
@@ -605,7 +601,6 @@ export class Parametre implements OnInit {
     this.form = this.fb.group(controles);
     this.editId.set(ligne ? Number(ligne['id']) : null);
 
-    // le message d'erreur disparaît dès que l'utilisateur modifie un champ
     this.erreurFormulaire.set('');
     this.form.valueChanges.subscribe(() => this.erreurFormulaire.set(''));
 
@@ -649,7 +644,23 @@ export class Parametre implements OnInit {
     this.confirmationOuverte.set(false);
   }
 
-  // VALEUR SAISIE DÉJÀ ENREGISTRÉE ? (renvoie la valeur en doublon, sinon null)
+  private verifierChiffresUniquement(): boolean {
+    const champsChiffres = this.actif().champs.filter((c) => c.chiffresUniquement);
+    if (champsChiffres.length === 0) return true;
+
+    for (const champ of champsChiffres) {
+      const control = this.form.get(champ.cle);
+      const valeur = String(control?.value ?? '').trim();
+
+      if (valeur && !/^\d+$/.test(valeur)) {
+        this.erreurFormulaire.set(`${champ.label} : Entrez seulement des chiffres`);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   private doublon(): string | null {
     const cle = this.cleUnique[this.actifId()];
     if (!cle) return null;
@@ -659,7 +670,7 @@ export class Parametre implements OnInit {
 
     const existe = this.lignes().some(
       (l) =>
-        l['id'] !== this.editId() && // en modification, on ignore la ligne elle-même
+        l['id'] !== this.editId() &&
         String(l[cle] ?? '')
           .trim()
           .toLowerCase() === saisie.toLowerCase(),
@@ -669,18 +680,26 @@ export class Parametre implements OnInit {
   }
 
   enregistrer() {
+    if (!this.verifierChiffresUniquement()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    // Valeur déjà enregistrée : message dans la fenêtre, avant la confirmation
     const valeurDoublon = this.doublon();
 
     if (valeurDoublon) {
-      this.erreurFormulaire.set(
-        `« ${valeurDoublon} » existe déjà dans « ${this.actif().label} ». Veuillez saisir une autre valeur.`,
-      );
+      if (this.actifId() === 'annee') {
+        this.erreurFormulaire.set("Cette année d'exercice existe déjà.");
+      } else {
+        this.erreurFormulaire.set(
+          `« ${valeurDoublon} » existe déjà dans « ${this.actif().label} ». Veuillez saisir une autre valeur.`,
+        );
+      }
       return;
     }
 
@@ -751,8 +770,6 @@ export class Parametre implements OnInit {
         },
         error: (err: any) => {
           console.error(`Erreur enregistrement ${id}`, err);
-
-          // la fenêtre d'ajout est ouverte : l'erreur s'affiche dedans, bien visible
           this.erreurFormulaire.set(this.messageErreur(err, "L'enregistrement a échoué", true));
         },
       });
@@ -766,7 +783,6 @@ export class Parametre implements OnInit {
 
   // ---------- SUPPRESSION ----------
 
-  // 1) ouvre la fenêtre de confirmation
   supprimer(ligneId: number) {
     const id = this.actifId();
 
@@ -778,7 +794,6 @@ export class Parametre implements OnInit {
       return;
     }
 
-    // Texte affiché dans la fenêtre : le libellé de la ligne (ex. 2027)
     const ligne = this.lignes().find((l) => l['id'] === ligneId);
     const champ =
       this.actif().champs.find((c) => c.cle.toLowerCase().includes('libelle')) ??
@@ -803,7 +818,6 @@ export class Parametre implements OnInit {
     }
   }
 
-  // 2) après clic sur « Supprimer » (la fenêtre est fermée : le pop-up est bien visible)
   confirmerSuppression() {
     const ligneId = this.idASupprimer;
     this.annulerSuppression();
@@ -825,6 +839,73 @@ export class Parametre implements OnInit {
           this.toast.error(this.messageErreur(err, 'La suppression a échoué'), titre);
         },
       });
+    }
+  }
+
+  // ---------- CLÔTURE GLOBALE ----------
+
+  ouvrirClotureTout() {
+    if (this.lignes().length === 0) {
+      this.toast.warning('Aucun élément à clôturer.', this.actif().label);
+      return;
+    }
+
+    this.clotureOuverte.set(true);
+    this.clotureModal().nativeElement.showModal();
+  }
+
+  annulerClotureTout() {
+    this.clotureModal().nativeElement.close();
+    this.clotureOuverte.set(false);
+  }
+
+  clicFondCloture(e: MouseEvent) {
+    if (e.target === this.clotureModal().nativeElement) {
+      this.annulerClotureTout();
+    }
+  }
+
+  confirmerClotureTout() {
+    if (this.enClotureTout()) return;
+
+    const id = this.actifId();
+    const titre = this.actif().label;
+    const a = this.api[id];
+    const liste = this.lignes();
+
+    this.annulerClotureTout();
+    this.enClotureTout.set(true);
+
+    if (a?.update) {
+      let traites = 0;
+
+      for (const ligne of liste) {
+        if (ligne['id'] == null) {
+          traites++;
+          continue;
+        }
+
+        const payload = { ...ligne, cloture: true };
+
+        a.update(ligne['id'], payload).subscribe({
+          next: () => {
+            traites++;
+            if (traites === liste.length) {
+              this.enClotureTout.set(false);
+              this.charger(id);
+              this.toast.success('Tout a été clôturé avec succès', titre);
+            }
+          },
+          error: (err: any) => {
+            console.error(`Erreur clôture ${id}`, err);
+            this.enClotureTout.set(false);
+            this.toast.error(this.messageErreur(err, 'La clôture a échoué'), titre);
+          },
+        });
+      }
+    } else {
+      this.enClotureTout.set(false);
+      this.toast.success('Clôture effectuée', titre);
     }
   }
 }

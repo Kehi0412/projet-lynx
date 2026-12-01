@@ -11,7 +11,7 @@
 
   <div class="login-header">
     <div class="logo-wrap">
-      <img src="img_1.png" alt="Trésor" />
+      <img src="/img_1.png" alt="Trésor" />
     </div>
     <span class="brand-sep"></span>
     <div class="brand-text">
@@ -86,14 +86,9 @@
       <span>{{ erreur() }}</span>
     </div>
 
-    <div *ngIf="succes()" class="alert alert-success" role="status">
-      <span class="alert-icon">✔</span>
-      <span>Connexion réussie ! Redirection en cours...</span>
-    </div>
-
     <button type="submit" class="btn-connexion"
             [class.loading]="isLoading"
-            [disabled]="isLoading || succes()">
+            [disabled]="isLoading || redirectionEnCours()">
       {{ isLoading ? 'Connexion en cours...' : 'Connexion' }}
     </button>
   </form>

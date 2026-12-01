@@ -1,8 +1,17 @@
 <header class="entete">
   <h1>{{ actif().label }}</h1>
-  <button class="btn primary" type="button" (click)="ouvrir()">
-    Ajouter
-  </button>
+  <div class="entete-actions">
+    <button
+      class="btn"
+      type="button"
+      [disabled]="enClotureTout() || lignes().length === 0"
+      (click)="ouvrirClotureTout()">
+      {{ enClotureTout() ? 'Clôture en cours...' : 'Clôturer tout' }}
+    </button>
+    <button class="btn primary" type="button" (click)="ouvrir()">
+      Ajouter
+    </button>
+  </div>
 </header>
 
 @if (actif().statut) {
@@ -18,7 +27,6 @@
   <table>
     <thead>
     <tr>
-      <th>Id</th>
       @for (c of actif().champs; track c.cle) {
       <th>{{ c.label }}</th>
       }
@@ -31,7 +39,6 @@
     <tbody>
     @for (l of lignes(); track l['id']) {
     <tr>
-      <td>{{ l['id'] }}</td>
       @for (c of actif().champs; track c.cle) {
       <td>
         @if (c.type === 'select') {
@@ -78,7 +85,7 @@
     } @empty {
     <tr>
       <td
-        [attr.colspan]="actif().champs.length + 2 + (actif().statut ? 1 : 0)"
+        [attr.colspan]="actif().champs.length + 1 + (actif().statut ? 1 : 0)"
         class="vide">
         Aucun élément dans « {{ actif().label }} ».
         Cliquez sur « Ajouter ».
@@ -120,6 +127,9 @@
       <div [class.full]="c.pleine">
         <label [for]="c.cle">
           {{ c.label }}
+          @if (c.requis) {
+          <span class="requis" aria-hidden="true">*</span>
+          }
         </label>
 
         @if (c.type === 'textarea') {
@@ -150,6 +160,7 @@
         <input
           [id]="c.cle"
           [formControlName]="c.cle"
+          [attr.inputmode]="c.chiffresUniquement ? 'numeric' : null"
           [type]="
             c.type === 'date' ? 'date' :
             c.type === 'password' ? 'password' :
@@ -162,7 +173,11 @@
         form.get(c.cle)?.invalid
         ) {
         <div class="err">
+          @if (form.get(c.cle)?.hasError('pattern')) {
+          Entrez seulement des chiffres
+          } @else if (form.get(c.cle)?.hasError('required')) {
           Ce champ est obligatoire.
+          }
         </div>
         }
       </div>
@@ -281,6 +296,47 @@
         type="button"
         (click)="confirmerSuppression()">
         Supprimer
+      </button>
+    </div>
+  </section>
+  }
+</dialog>
+
+<!-- MODALE DE CONFIRMATION DE CLÔTURE GLOBALE -->
+<dialog
+  #clotureModal
+  class="confirmation-modal"
+  (click)="clicFondCloture($event)">
+  @if (clotureOuverte()) {
+  <div class="m-head">
+    <h2>Confirmer la clôture</h2>
+    <button
+      class="x"
+      type="button"
+      (click)="annulerClotureTout()">
+      ×
+    </button>
+  </div>
+
+  <section class="confirmation">
+    <p>
+      Voulez-vous vraiment clôturer tous les éléments de
+      <strong>{{ actif().label }}</strong>
+      ?
+    </p>
+
+    <div class="m-foot">
+      <button
+        class="btn btn-annuler"
+        type="button"
+        (click)="annulerClotureTout()">
+        Annuler
+      </button>
+      <button
+        class="btn btn-confirmer"
+        type="button"
+        (click)="confirmerClotureTout()">
+        Confirmer
       </button>
     </div>
   </section>

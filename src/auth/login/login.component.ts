@@ -1,8 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { NgxSpinnerModule } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
 import { Login } from '../../app/back-end/services/login';
 import { environment } from '../../app/environement/environment';
 import { connexionDemo } from '../demo-auth';
@@ -15,6 +16,8 @@ import { connexionDemo } from '../demo-auth';
   styleUrl: './login.component.css',
 })
 export class LoginComponent {
+  private toast = inject(ToastrService);
+
   isLoading = false;
   afficherMdp = false;
   private storage = localStorage;
@@ -27,7 +30,7 @@ export class LoginComponent {
 
   visible = signal(false);
   erreur = signal('');
-  succes = signal(false);
+  redirectionEnCours = signal(false);
   survol = signal(false);
   private minuteur: any;
 
@@ -36,8 +39,17 @@ export class LoginComponent {
     private router: Router,
   ) {}
 
+  private gererSuccesConnexion(): void {
+    this.erreur.set('');
+    this.redirectionEnCours.set(true);
+    this.toast.success('Connexion réussie ! Redirection en cours...', 'Connexion');
+    setTimeout(() => {
+      this.router.navigate(['/home/accueil']);
+    }, 1800);
+  }
+
   connexion(): void {
-    if (this.succes()) return;
+    if (this.redirectionEnCours()) return;
 
     if (this.loginForm.invalid) {
       this.afficherErreur('Veuillez remplir tous les champs.');
@@ -57,11 +69,7 @@ export class LoginComponent {
             profil: 'ADMINISTRATEUR',
           }),
         );
-        this.erreur.set('');
-        this.succes.set(true);
-        setTimeout(() => {
-          this.router.navigate(['/home/accueil']);
-        }, 1800);
+        this.gererSuccesConnexion();
       } else {
         this.afficherErreur('Matricule ou mot de passe incorrect.');
       }
@@ -78,11 +86,7 @@ export class LoginComponent {
       next: (res: any) => {
         this.isLoading = false;
         this.storage.setItem('userData', JSON.stringify(res));
-        this.erreur.set('');
-        this.succes.set(true);
-        setTimeout(() => {
-          this.router.navigate(['/home/accueil']);
-        }, 1800);
+        this.gererSuccesConnexion();
       },
       error: (error: any) => {
         this.isLoading = false;
@@ -130,10 +134,10 @@ export class LoginComponent {
           message.includes('invalide') ||
           message.includes('invalid')
         ) {
-          this.afficherErreur('Matricule incorrect .');
+          this.afficherErreur('Matricule incorrect.');
           return;
         }
-        this.afficherErreur('mot de passe  incorrect.');
+        this.afficherErreur('Mot de passe incorrect.');
       },
     });
   }
