@@ -204,11 +204,14 @@ label {
   color: #fff;
 }
 .alert-error {
-  background: #fdecea;
-  border: 1px solid #f5b5ae;
-  color: #b3261e;
+  background: #f57c00;
+  border: 1px solid #e65100;
+  color: #ffffff;
 }
-.alert-error .alert-icon { background: #d93025; }
+.alert-error .alert-icon {
+  background: #ffffff;
+  color: #f57c00;
+}
 .alert-success {
   background: #e6f6ea;
   border: 1px solid #a5d9b3;
@@ -276,4 +279,11 @@ label {
     left: 12px;
     max-width: none;
   }
+}
+
+/* ---------- Toast ngx-toastr en orange ---------- */
+.toast-container .ngx-toastr.toast-error {
+  background-color: #f57c00 !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2) !important;
 }

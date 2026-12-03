@@ -81,15 +81,10 @@
       <input type="checkbox" formControlName="remember" /> Se souvenir de moi
     </label>
 
-    <div *ngIf="erreur()" class="alert alert-error" role="alert">
-      <span class="alert-icon">✖</span>
-      <span>{{ erreur() }}</span>
-    </div>
-
     <button type="submit" class="btn-connexion"
-            [class.loading]="isLoading"
-            [disabled]="isLoading || redirectionEnCours()">
-      {{ isLoading ? 'Connexion en cours...' : 'Connexion' }}
+            [class.loading]="isLoading()"
+            [disabled]="isLoading() || redirectionEnCours()">
+      {{ isLoading() ? 'Connexion en cours...' : 'Connexion' }}
     </button>
   </form>
 

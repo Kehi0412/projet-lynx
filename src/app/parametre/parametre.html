@@ -1,6 +1,7 @@
 <header class="entete">
   <h1>{{ actif().label }}</h1>
   <div class="entete-actions">
+    @if (actifId() === 'annee') {
     <button
       class="btn"
       type="button"
@@ -8,6 +9,7 @@
       (click)="ouvrirClotureTout()">
       {{ enClotureTout() ? 'Clôture en cours...' : 'Clôturer tout' }}
     </button>
+    }
     <button class="btn primary" type="button" (click)="ouvrir()">
       Ajouter
     </button>
@@ -160,7 +162,9 @@
         <input
           [id]="c.cle"
           [formControlName]="c.cle"
+          [attr.maxlength]="c.maxChiffres ?? null"
           [attr.inputmode]="c.chiffresUniquement ? 'numeric' : null"
+          (input)="c.chiffresUniquement ? surSaisieChiffres(c.cle, c.maxChiffres, $event) : null"
           [type]="
             c.type === 'date' ? 'date' :
             c.type === 'password' ? 'password' :
@@ -174,22 +178,23 @@
         ) {
         <div class="err">
           @if (form.get(c.cle)?.hasError('pattern')) {
-          Entrez seulement des chiffres
+          @if (c.maxChiffres === 4) {
+          Entrez une année de 4 chiffres.
+          } @else {
+          Entrez seulement des chiffres.
+          }
+          } @else if (form.get(c.cle)?.hasError('minlength') || form.get(c.cle)?.hasError('maxlength')) {
+          @if (c.maxChiffres === 4) {
+          Entrez une année de 4 chiffres.
+          } @else {
+          Longueur invalide.
+          }
           } @else if (form.get(c.cle)?.hasError('required')) {
           Ce champ est obligatoire.
           }
         </div>
         }
       </div>
-      }
-
-      @if (actif().statut) {
-      <label class="case full">
-        <input
-          type="checkbox"
-          formControlName="enCours">
-        Définir comme année en cours
-      </label>
       }
     </div>
 
@@ -213,7 +218,7 @@
 <!-- MODALE DE CONFIRMATION D'AJOUT -->
 <dialog
   #confirmationModal
-  class="confirmation-modal"
+  class="confirmation-modal confirmation-centree"
   (click)="clicFondConfirmation($event)">
   @if (confirmationOuverte()) {
   <div class="m-head">
@@ -226,7 +231,7 @@
     </button>
   </div>
 
-  <section class="confirmation">
+  <section class="confirmation confirmation-centree-contenu">
     <p>
       Voulez-vous ajouter
       {{ nomElementConfirmation() }}
@@ -236,18 +241,18 @@
       ?
     </p>
 
-    <div class="m-foot">
+    <div class="m-foot m-foot-centre">
       <button
         class="btn btn-annuler"
         type="button"
         (click)="annulerConfirmation()">
-        Annuler
+        Non
       </button>
       <button
         class="btn btn-confirmer"
         type="button"
         (click)="confirmerEnregistrement()">
-        Confirmer
+        Oui
       </button>
     </div>
   </section>
@@ -257,7 +262,7 @@
 <!-- MODALE DE CONFIRMATION DE SUPPRESSION -->
 <dialog
   #suppressionModal
-  class="confirmation-modal"
+  class="confirmation-modal confirmation-centree"
   (click)="clicFondSuppression($event)">
   @if (suppressionOuverte()) {
   <div class="m-head">
@@ -270,7 +275,7 @@
     </button>
   </div>
 
-  <section class="confirmation">
+  <section class="confirmation confirmation-centree-contenu">
     <p>
       Voulez-vous vraiment supprimer
       {{ nomElementConfirmation() }}
@@ -284,18 +289,18 @@
       Cette action est irréversible.
     </p>
 
-    <div class="m-foot">
+    <div class="m-foot m-foot-centre">
       <button
         class="btn btn-neutre"
         type="button"
         (click)="annulerSuppression()">
-        Annuler
+        Non
       </button>
       <button
         class="btn btn-supprimer"
         type="button"
         (click)="confirmerSuppression()">
-        Supprimer
+        Oui
       </button>
     </div>
   </section>
@@ -305,7 +310,7 @@
 <!-- MODALE DE CONFIRMATION DE CLÔTURE GLOBALE -->
 <dialog
   #clotureModal
-  class="confirmation-modal"
+  class="confirmation-modal confirmation-centree"
   (click)="clicFondCloture($event)">
   @if (clotureOuverte()) {
   <div class="m-head">
@@ -318,27 +323,28 @@
     </button>
   </div>
 
-  <section class="confirmation">
+  <section class="confirmation confirmation-centree-contenu">
     <p>
       Voulez-vous vraiment clôturer tous les éléments de
       <strong>{{ actif().label }}</strong>
       ?
     </p>
 
-    <div class="m-foot">
+    <div class="m-foot m-foot-centre">
       <button
         class="btn btn-annuler"
         type="button"
         (click)="annulerClotureTout()">
-        Annuler
+        Non
       </button>
       <button
         class="btn btn-confirmer"
         type="button"
         (click)="confirmerClotureTout()">
-        Confirmer
+        Oui
       </button>
     </div>
   </section>
   }
 </dialog>
+

@@ -236,4 +236,8 @@ textarea:focus {
   .onglets {
     flex-wrap: wrap;
   }
-}
+}.requis {
+   color: #dc2626;
+   margin-left: 2px;
+   font-weight: 600;
+ }

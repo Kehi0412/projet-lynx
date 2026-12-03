@@ -36,6 +36,12 @@
   margin-bottom: 20px;
 }
 
+.entete-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 h1 {
   margin: 0;
   font-size: 1.6rem;
@@ -232,17 +238,6 @@ textarea {
   resize: vertical;
 }
 
-.case {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 400;
-}
-
-.case input {
-  width: auto;
-}
-
 .err {
   color: #b3261e;
   font-size: .85rem;
@@ -295,6 +290,14 @@ textarea {
 
 .confirmation {
   padding: 20px 22px 22px;
+}
+
+.confirmation-centree-contenu {
+  text-align: center;
+}
+
+.m-foot-centre {
+  justify-content: center;
 }
 
 .confirmation > p {
@@ -352,7 +355,7 @@ textarea {
 }
 
 .confirmation > .suppr-alerte {
-  margin: -8px 0 0;
+  margin: 8px 0 16px;
   color: #c62828;
   font-size: .85rem;
   font-weight: 600;
@@ -360,7 +363,6 @@ textarea {
 
 /* Responsive */
 @media (max-width: 560px) {
-
   .grid {
     grid-template-columns: 1fr;
   }
@@ -372,11 +374,12 @@ textarea {
   .confirmation .m-foot .btn {
     width: 100%;
   }
-
 }
+
 form .message-erreur {
   margin: 16px 0 0;
 }
+
 .requis {
   color: #dc2626;
   margin-left: 2px;

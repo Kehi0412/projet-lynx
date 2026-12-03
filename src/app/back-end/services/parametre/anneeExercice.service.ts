@@ -1,57 +1,74 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiService } from '../../httpRequetteServices/api.service (1)';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { catchError, Observable, throwError } from 'rxjs';
+
+export interface AnneeView {
+  id: number;
+  libelleAnnee: string;
+  theme: string;
+}
+
+export interface AnneeForm {
+  libelleAnnee: string;
+  theme: string;
+}
+
+export interface MessageReponse {
+  status: number;
+  message: string;
+  date: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AnneeExerciceService {
   private apiService = inject(ApiService);
 
   // GET /api/annees
-  getAllAnnees(): Observable<any> {
+  getAllAnnees(): Observable<AnneeView[]> {
     return this.apiService._get(`api/annees`).pipe(
-      map((response: any) => response),
       catchError(this._handleError),
-    );
+    ) as Observable<AnneeView[]>;
   }
 
   // GET /api/annees/{id}
-  getAnneeById(id: any): Observable<any> {
+  getAnneeById(id: number): Observable<AnneeView> {
     return this.apiService._get(`api/annees/${id}`).pipe(
-      map((response: any) => response),
       catchError(this._handleError),
-    );
+    ) as Observable<AnneeView>;
   }
 
   // POST /api/annees
-  createAnnee(data: any): Observable<any> {
+  createAnnee(data: AnneeForm): Observable<MessageReponse> {
     return this.apiService._post(`api/annees`, data).pipe(
-      map((response: any) => response),
       catchError(this._handleError),
-    );
+    ) as Observable<MessageReponse>;
   }
 
   // PUT /api/annees/{id}
-  updateAnnee(id: any, data: any): Observable<any> {
+  updateAnnee(id: number, data: AnneeForm): Observable<MessageReponse> {
     return this.apiService._put(`api/annees/${id}`, data).pipe(
-      map((response: any) => response),
       catchError(this._handleError),
-    );
+    ) as Observable<MessageReponse>;
   }
 
   // DELETE /api/annees/{id}
-  deleteAnnee(id: any): Observable<any> {
+  deleteAnnee(id: number): Observable<MessageReponse> {
     return this.apiService._delete(`api/annees/${id}`).pipe(
-      map((response: any) => response),
       catchError(this._handleError),
-    );
+    ) as Observable<MessageReponse>;
   }
 
   private _handleError(error: any) {
-    const errMsg = error.message
-      ? error.message
-      : error.status
-        ? `${error.status} - ${error.statusText}`
-        : 'Server error';
-    return throwError(errMsg);
+    const errMsg =
+      error?.error?.message ||
+      (error?.message
+        ? error.message
+        : error?.status
+          ? `${error.status} - ${error.statusText}`
+          : 'Server error');
+    return throwError(() => new Error(errMsg));
   }
 }
+
+
+

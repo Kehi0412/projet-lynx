@@ -60,7 +60,7 @@
   <form [formGroup]="form" (ngSubmit)="enregistrer()">
     <div class="grid">
       <div>
-        <label for="codeMission">Code mission</label>
+        <label for="codeMission">Code mission <span class="requis" aria-hidden="true">*</span></label>
         <input id="codeMission" formControlName="codeMission">
         @if (form.controls.codeMission.touched && form.controls.codeMission.invalid) {
         <div class="err">Ce champ est obligatoire.</div>
@@ -68,7 +68,7 @@
       </div>
 
       <div>
-        <label for="localisation">Localisation</label>
+        <label for="localisation">Localisation <span class="requis" aria-hidden="true">*</span></label>
         <input id="localisation" formControlName="localisation">
         @if (form.controls.localisation.touched && form.controls.localisation.invalid) {
         <div class="err">Ce champ est obligatoire.</div>
@@ -76,7 +76,7 @@
       </div>
 
       <div>
-        <label for="dateDebut">Date de début</label>
+        <label for="dateDebut">Date de début <span class="requis" aria-hidden="true">*</span></label>
         <input id="dateDebut" type="date" formControlName="dateDebut">
         @if (form.controls.dateDebut.touched && form.controls.dateDebut.invalid) {
         <div class="err">Ce champ est obligatoire.</div>
@@ -84,7 +84,7 @@
       </div>
 
       <div>
-        <label for="dateFin">Date de fin</label>
+        <label for="dateFin">Date de fin <span class="requis" aria-hidden="true">*</span></label>
         <input id="dateFin" type="date" formControlName="dateFin">
         @if (form.controls.dateFin.touched && form.controls.dateFin.invalid) {
         <div class="err">Ce champ est obligatoire.</div>
@@ -95,7 +95,7 @@
       </div>
 
       <div>
-        <label for="idAnnee">Année d'exercice</label>
+        <label for="idAnnee">Année d'exercice <span class="requis" aria-hidden="true">*</span></label>
         <select id="idAnnee" formControlName="idAnnee">
           <option [ngValue]="0" disabled>Choisir…</option>
           @for (a of annees(); track a['id']) {
@@ -108,7 +108,7 @@
       </div>
 
       <div>
-        <label for="idTypeMission">Type de mission</label>
+        <label for="idTypeMission">Type de mission <span class="requis" aria-hidden="true">*</span></label>
         <select id="idTypeMission" formControlName="idTypeMission">
           <option [ngValue]="0" disabled>Choisir…</option>
           @for (t of typesMission(); track t['id']) {
@@ -121,7 +121,7 @@
       </div>
 
       <div class="full">
-        <label for="idPoste">Poste / service</label>
+        <label for="idPoste">Poste / service <span class="requis" aria-hidden="true">*</span></label>
         <select id="idPoste" formControlName="idPoste">
           <option [ngValue]="0" disabled>Choisir…</option>
           @for (p of postes(); track p['id']) {
@@ -134,7 +134,7 @@
       </div>
 
       <div>
-        <label for="chefPoste">Chef de poste</label>
+        <label for="chefPoste">Chef de poste <span class="requis" aria-hidden="true">*</span></label>
         <input id="chefPoste" formControlName="chefPoste">
         @if (form.controls.chefPoste.touched && form.controls.chefPoste.invalid) {
         <div class="err">Ce champ est obligatoire.</div>
@@ -142,12 +142,12 @@
       </div>
 
       <div>
-        <label for="matriculeChefPoste">Matricule du chef de poste</label>
+        <label for="matriculeChefPoste">Matricule du chef de poste <span class="requis" aria-hidden="true">*</span></label>
         <input id="matriculeChefPoste" formControlName="matriculeChefPoste">
       </div>
 
       <div class="full">
-        <label for="objet">Objet de la mission</label>
+        <label for="objet">Objet de la mission <span class="requis" aria-hidden="true">*</span></label>
         <textarea id="objet" formControlName="objet"></textarea>
         @if (form.controls.objet.touched && form.controls.objet.invalid) {
         <div class="err">Ce champ est obligatoire.</div>

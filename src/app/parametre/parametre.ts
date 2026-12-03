@@ -24,6 +24,7 @@ interface Champ {
   pleine?: boolean;
   valeurParDefaut?: any;
   chiffresUniquement?: boolean;
+  maxChiffres?: number;
 }
 
 interface Param {
@@ -39,10 +40,16 @@ export const PARAMS: Param[] = [
   {
     id: 'annee',
     label: "Année d'exercice",
-    statut: false,
+    statut: true,
     champs: [
-      { cle: 'libelleAnnee', label: 'Libellé', requis: true, chiffresUniquement: true },
-      { cle: 'theme', label: 'Thème' },
+      {
+        cle: 'libelleAnnee',
+        label: 'Libellé',
+        requis: true,
+        chiffresUniquement: true,
+        maxChiffres: 4,
+      },
+      { cle: 'theme', label: 'Thème', requis: true },
     ],
   },
   {
@@ -50,7 +57,7 @@ export const PARAMS: Param[] = [
     label: 'Catégorie',
     champs: [
       { cle: 'nom', label: 'Nom', requis: true },
-      { cle: 'type', label: 'Type' },
+      { cle: 'type', label: 'Type', requis: true },
       {
         cle: 'idTypeMission',
         label: 'Type de mission',
@@ -64,8 +71,8 @@ export const PARAMS: Param[] = [
     id: 'type',
     label: 'Type de mission',
     champs: [
-      { cle: 'codeTypeMission', label: 'Code type de mission', requis: true },
-      { cle: 'categorieMission', label: 'Catégorie de mission', requis: true },
+      { cle: 'codeTypeMission', label: 'Lib', requis: true },
+      { cle: 'categorieMission', label: 'Catégorie', requis: true },
     ],
   },
   {
@@ -79,6 +86,7 @@ export const PARAMS: Param[] = [
         cle: 'motDePasse',
         label: 'Mot de passe',
         type: 'password',
+        requis: true,
       },
       {
         cle: 'dateNaissance',
@@ -92,6 +100,13 @@ export const PARAMS: Param[] = [
     id: 'poste',
     label: 'Poste',
     champs: [
+      {
+        cle: 'typePosteId',
+        label: 'Type de poste',
+        type: 'select',
+        source: 'typeposte',
+        requis: true,
+      },
       { cle: 'codePoste', label: 'Code poste', requis: true },
       { cle: 'libelleCourt', label: 'Libellé court', requis: true },
       {
@@ -102,21 +117,15 @@ export const PARAMS: Param[] = [
         pleine: true,
       },
       {
-        cle: 'matriculeResponsable',
-        label: 'Matricule du responsable',
-      },
-      {
-        cle: 'typePosteId',
-        label: 'Type de poste',
-        type: 'select',
-        source: 'typeposte',
-        requis: true,
-      },
-      {
         cle: 'processusId',
         label: 'Processus',
         type: 'select',
         source: 'processus',
+        requis: true,
+      },
+      {
+        cle: 'matriculeResponsable',
+        label: 'Responsable de poste',
         requis: true,
       },
     ],
@@ -126,12 +135,12 @@ export const PARAMS: Param[] = [
     label: 'Processus',
     champs: [
       { cle: 'code', label: 'Code', requis: true },
-      { cle: 'libelle', label: 'Libellé', requis: true },
-      { cle: 'libelleCourt', label: 'Libellé court' },
+      { cle: 'libelleCourt', label: 'Libellé court', requis: true },
       {
         cle: 'libelleLongProcessus',
         label: 'Libellé long',
         type: 'textarea',
+        requis: true,
         pleine: true,
       },
     ],
@@ -150,34 +159,40 @@ export const PARAMS: Param[] = [
         cle: 'constat',
         label: 'Constat',
         type: 'textarea',
+        requis: true,
         pleine: true,
       },
       {
         cle: 'causeConstat',
         label: 'Cause du constat',
         type: 'textarea',
+        requis: true,
         pleine: true,
       },
       {
         cle: 'dateDebut',
         label: 'Date de début',
         type: 'date',
+        requis: true,
       },
       {
         cle: 'dateFin',
         label: 'Date de fin',
         type: 'date',
+        requis: true,
       },
       {
         cle: 'objectif',
         label: 'Objectif',
         type: 'textarea',
+        requis: true,
         pleine: true,
       },
       {
         cle: 'preuveAttendue',
         label: 'Preuve attendue',
         type: 'textarea',
+        requis: true,
         pleine: true,
       },
       {
@@ -205,22 +220,6 @@ export const PARAMS: Param[] = [
         cle: 'libelle',
         label: 'Libellé',
         requis: true,
-        valeurParDefaut: 'Constant',
-      },
-      {
-        cle: 'type',
-        label: 'Type',
-        type: 'select',
-        source: 'typeFamille',
-        valeurParDefaut: 'Risque',
-      },
-      { cle: 'nature', label: 'Nature' },
-      {
-        cle: 'idSousFamille',
-        label: 'Sous-famille',
-        type: 'select',
-        source: 'sousfamille',
-        requis: true,
       },
     ],
   },
@@ -228,33 +227,26 @@ export const PARAMS: Param[] = [
     id: 'sousfamille',
     label: 'Sous-famille',
     champs: [
-      { cle: 'codeSousFamille', label: 'Code', requis: true },
-      { cle: 'libelleSousFamille', label: 'Libellé', requis: true },
       {
         cle: 'typeSousFamille',
-        label: 'Type',
+        label: 'Type famille',
         type: 'select',
         source: 'typeElement',
+        requis: true,
       },
+      { cle: 'codeSousFamille', label: 'Code', requis: true },
+      { cle: 'libelleSousFamille', label: 'Libellé', requis: true },
     ],
   },
   {
     id: 'typeposte',
     label: 'Type de poste',
     champs: [
-      {
-        cle: 'codeTypePoste',
-        label: 'Code',
-        type: 'select',
-        source: 'typePosteListe',
-        requis: true,
-      },
       { cle: 'libelleCourtType', label: 'Libellé court', requis: true },
       {
         cle: 'libelleLongType',
         label: 'Libellé long',
-        type: 'textarea',
-        pleine: true,
+        requis: true,
       },
     ],
   },
@@ -270,7 +262,9 @@ export class Parametre implements OnInit {
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private toast = inject(ToastrService);
+
   erreurFormulaire = signal('');
+  private timerErreur: ReturnType<typeof setTimeout> | null = null;
 
   private anneeService = inject(AnneeExerciceService);
   private agentService = inject(AgentService);
@@ -431,15 +425,26 @@ export class Parametre implements OnInit {
     processus: 'code',
     famille: 'codeFamille',
     sousfamille: 'codeSousFamille',
-    typeposte: 'codeType',
+    typeposte: 'libelleCourtType',
   };
 
   private readonly CLE_ANNEE = 'linx_annee_en_cours';
-  private libelleEnAttente: string | null = null;
 
   anneeEnCoursId = signal<number | null>(
     Number(localStorage.getItem('linx_annee_en_cours')) || null,
   );
+
+  private afficherErreurTemporaire(msg: string, dureeMs = 4000) {
+    if (this.timerErreur) {
+      clearTimeout(this.timerErreur);
+    }
+    this.erreurFormulaire.set(msg);
+    if (msg) {
+      this.timerErreur = setTimeout(() => {
+        this.erreurFormulaire.set('');
+      }, dureeMs);
+    }
+  }
 
   private fixerAnneeEnCours(id: number | null) {
     this.anneeEnCoursId.set(id);
@@ -475,19 +480,6 @@ export class Parametre implements OnInit {
         let liste = Array.isArray(data) ? data : (data?.content ?? data?.data ?? []);
 
         if (id === 'annee') {
-          if (this.libelleEnAttente) {
-            const trouvee = liste
-              .filter((l: any) => l['libelleAnnee'] === this.libelleEnAttente)
-              .sort((x: any, y: any) => y['id'] - x['id'])[0];
-
-            this.libelleEnAttente = null;
-
-            if (trouvee) {
-              this.anneeEnCoursId.set(trouvee['id']);
-              localStorage.setItem(this.CLE_ANNEE, String(trouvee['id']));
-            }
-          }
-
           const courante = this.anneeEnCoursId();
           liste = liste.map((l: any) => ({ ...l, enCours: l['id'] === courante }));
         }
@@ -512,7 +504,8 @@ export class Parametre implements OnInit {
         : Number(/:\s*(\d{3})\b/.exec(texte)?.[1] ?? NaN);
 
     if (statut === 0) return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
-    if (statut === 401 || statut === 403) return 'Session expirée ou accès refusé. Reconnectez-vous.';
+    if (statut === 401 || statut === 403)
+      return 'Session expirée ou accès refusé. Reconnectez-vous.';
     if (statut >= 500) return 'Erreur du serveur. Réessayez dans un instant.';
 
     if (enregistrement && statut === 409) return 'Cette valeur existe déjà.';
@@ -576,6 +569,18 @@ export class Parametre implements OnInit {
     this.charger(id);
   }
 
+  surSaisieChiffres(cle: string, maxChiffres: number | undefined, event: Event) {
+    const input = event.target as HTMLInputElement;
+    let propre = input.value.replace(/\D+/g, '');
+    if (maxChiffres && propre.length > maxChiffres) {
+      propre = propre.slice(0, maxChiffres);
+    }
+    if (input.value !== propre) {
+      input.value = propre;
+    }
+    this.form.get(cle)?.setValue(propre, { emitEvent: true });
+  }
+
   ouvrir(ligne?: Ligne) {
     const p = this.actif();
     const controles: Record<string, any> = {};
@@ -590,19 +595,18 @@ export class Parametre implements OnInit {
       if (c.chiffresUniquement) {
         validateurs.push(Validators.pattern(/^\d+$/));
       }
+      if (c.maxChiffres) {
+        validateurs.push(Validators.minLength(c.maxChiffres), Validators.maxLength(c.maxChiffres));
+      }
 
       controles[c.cle] = [valeurInitiale, validateurs];
-    }
-
-    if (p.statut) {
-      controles['enCours'] = [ligne?.['enCours'] ?? false];
     }
 
     this.form = this.fb.group(controles);
     this.editId.set(ligne ? Number(ligne['id']) : null);
 
-    this.erreurFormulaire.set('');
-    this.form.valueChanges.subscribe(() => this.erreurFormulaire.set(''));
+    this.afficherErreurTemporaire('');
+    this.form.valueChanges.subscribe(() => this.afficherErreurTemporaire(''));
 
     this.confirmationOuverte.set(false);
     this.modalOuvert.set(true);
@@ -610,6 +614,9 @@ export class Parametre implements OnInit {
   }
 
   fermer() {
+    if (this.timerErreur) {
+      clearTimeout(this.timerErreur);
+    }
     this.modal().nativeElement.close();
     this.modalOuvert.set(false);
     this.confirmationOuverte.set(false);
@@ -653,7 +660,12 @@ export class Parametre implements OnInit {
       const valeur = String(control?.value ?? '').trim();
 
       if (valeur && !/^\d+$/.test(valeur)) {
-        this.erreurFormulaire.set(`${champ.label} : Entrez seulement des chiffres`);
+        this.afficherErreurTemporaire(`${champ.label} : Entrez seulement des chiffres.`);
+        return false;
+      }
+
+      if (champ.maxChiffres && valeur && valeur.length !== champ.maxChiffres) {
+        this.afficherErreurTemporaire(`Entrez une année de ${champ.maxChiffres} chiffres.`);
         return false;
       }
     }
@@ -694,9 +706,9 @@ export class Parametre implements OnInit {
 
     if (valeurDoublon) {
       if (this.actifId() === 'annee') {
-        this.erreurFormulaire.set("Cette année d'exercice existe déjà.");
+        this.afficherErreurTemporaire("Cette année d'exercice existe déjà.");
       } else {
-        this.erreurFormulaire.set(
+        this.afficherErreurTemporaire(
           `« ${valeurDoublon} » existe déjà dans « ${this.actif().label} ». Veuillez saisir une autre valeur.`,
         );
       }
@@ -738,9 +750,6 @@ export class Parametre implements OnInit {
       }
     }
 
-    const enCours = !!valeurs['enCours'];
-    delete valeurs['enCours'];
-
     const editId = this.editId();
     const a = this.api[id];
 
@@ -748,29 +757,14 @@ export class Parametre implements OnInit {
       const requete = editId !== null ? a.update(editId, valeurs) : a.create(valeurs);
 
       requete.subscribe({
-        next: (response: any) => {
-          if (id === 'annee') {
-            const idAnnee = editId ?? response?.id ?? null;
-
-            if (enCours) {
-              if (idAnnee !== null) {
-                this.anneeEnCoursId.set(idAnnee);
-                localStorage.setItem(this.CLE_ANNEE, String(idAnnee));
-              } else {
-                this.libelleEnAttente = String(valeurs['libelleAnnee']);
-              }
-            } else if (editId !== null && editId === this.anneeEnCoursId()) {
-              this.fixerAnneeEnCours(null);
-            }
-          }
-
+        next: () => {
           this.charger(id);
           this.fermer();
           this.toast.success(editId !== null ? 'Modifié avec succès' : 'Ajouté avec succès', titre);
         },
         error: (err: any) => {
           console.error(`Erreur enregistrement ${id}`, err);
-          this.erreurFormulaire.set(this.messageErreur(err, "L'enregistrement a échoué", true));
+          this.afficherErreurTemporaire(this.messageErreur(err, "L'enregistrement a échoué", true));
         },
       });
     }
@@ -845,6 +839,8 @@ export class Parametre implements OnInit {
   // ---------- CLÔTURE GLOBALE ----------
 
   ouvrirClotureTout() {
+    if (this.actifId() !== 'annee') return;
+
     if (this.lignes().length === 0) {
       this.toast.warning('Aucun élément à clôturer.', this.actif().label);
       return;
@@ -866,7 +862,7 @@ export class Parametre implements OnInit {
   }
 
   confirmerClotureTout() {
-    if (this.enClotureTout()) return;
+    if (this.enClotureTout() || this.actifId() !== 'annee') return;
 
     const id = this.actifId();
     const titre = this.actif().label;
