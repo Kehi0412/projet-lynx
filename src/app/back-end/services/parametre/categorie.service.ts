@@ -5,9 +5,6 @@ import { Observable, catchError, throwError } from 'rxjs';
 export interface Categorie {
   id?: number;
   nom: string;
-  type?: string;
-  idTypeMission: number;
-  codeTyMission?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -24,11 +21,15 @@ export class CategorieService {
   }
 
   create(data: Categorie): Observable<any> {
-    return this.apiService._post(this.endpoint, data).pipe(catchError(this.handleError));
+    return this.apiService
+      ._post(this.endpoint, { nom: data.nom })
+      .pipe(catchError(this.handleError));
   }
 
   update(id: number, data: Categorie): Observable<any> {
-    return this.apiService._put(`${this.endpoint}/${id}`, data).pipe(catchError(this.handleError));
+    return this.apiService
+      ._put(`${this.endpoint}/${id}`, { nom: data.nom })
+      .pipe(catchError(this.handleError));
   }
 
   delete(id: number): Observable<any> {
@@ -36,9 +37,6 @@ export class CategorieService {
   }
 
   private handleError(error: any) {
-    const message =
-      error.error?.message || error.message || `${error.status} - ${error.statusText}`;
-
-    return throwError(() => new Error(message));
+    return throwError(() => error);
   }
 }

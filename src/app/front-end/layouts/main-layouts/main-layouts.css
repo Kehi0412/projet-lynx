@@ -129,7 +129,6 @@
   display: flex;
   min-height: calc(100vh - 64px);
 }
-
 .sidebar {
   position: relative;
   display: flex;
@@ -139,7 +138,7 @@
   padding: 16px 12px 14px;
   border-right: 1px solid #d5d9dc;
   border-bottom: 5px solid var(--linx-orange);
-  background: #fff;
+  background: linear-gradient(155deg, #ffffff 35%, #eef7f2 75%, #fdf3eb 100%);
 }
 
 .profile-label {

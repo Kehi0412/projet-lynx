@@ -1,395 +1,378 @@
 <header class="entete">
-
   <h1>{{ actif().label }}</h1>
-
-  <button class="btn primary" type="button" (click)="ouvrir()">
-    Ajouter
-  </button>
-
+  <div class="entete-actions">
+    @if (actifId() === 'annee') {
+    <button
+      class="btn"
+      type="button"
+      [disabled]="enClotureTout() || lignes().length === 0"
+      (click)="ouvrirClotureTout()">
+      {{ enClotureTout() ? 'Clôture en cours...' : 'Clôturer tout' }}
+    </button>
+    }
+    <button class="btn primary" type="button" (click)="ouvrir()">
+      Ajouter
+    </button>
+  </div>
 </header>
 
 @if (actif().statut) {
-
-  <p class="bandeau">
-
-    Année en cours :
-
-    <strong>
-      {{ anneeEnCours()?.['libelleAnnee'] ?? 'aucune' }}
-    </strong>
-
-  </p>
-
+<p class="bandeau">
+  Année en cours :
+  <strong>
+    {{ anneeEnCours()?.['libelleAnnee'] ?? 'aucune' }}
+  </strong>
+</p>
 }
 
 <div class="table-wrap">
-
   <table>
-
     <thead>
-
     <tr>
-
-      <th>Id</th>
-
       @for (c of actif().champs; track c.cle) {
-        <th>{{ c.label }}</th>
+      @if (champVisible(c) && !(actifId() === 'sousfamille' && c.cle === 'processusId')) {
+      <th>{{ c.label }}</th>
       }
-
+      }
       @if (actif().statut) {
-        <th>Statut</th>
+      <th>Statut</th>
       }
-
       <th>Actions</th>
-
     </tr>
-
     </thead>
-
     <tbody>
-
-      @for (l of lignes(); track l['id']) {
-
-        <tr>
-
-          <td>{{ l['id'] }}</td>
-
-          @for (c of actif().champs; track c.cle) {
-
-            <td>
-
-              @if (c.type === 'select') {
-
-                {{ libelle(c.source!, l[c.cle]) }}
-
-              } @else if (c.type === 'password') {
-
-                ••••••
-
-              } @else {
-
-                {{ l[c.cle] || '-' }}
-
-              }
-
-            </td>
-
-          }
-
-          @if (actif().statut) {
-
-            <td>
-
-              @if (l['enCours']) {
-
-                <span class="badge">En cours</span>
-
-              } @else {
-
-                <button
-                  type="button"
-                  class="lien"
-                  (click)="definirEnCours(l['id'])">
-
-                  Définir en cours
-
-                </button>
-
-              }
-
-            </td>
-
-          }
-
-          <td class="actions">
-
-            <button
-              type="button"
-              class="modif"
-              (click)="ouvrir(l)"
-              title="Modifier">
-
-              ✏️
-
-            </button>
-
-            <button
-              type="button"
-              class="suppr"
-              (click)="supprimer(l['id'])"
-              [disabled]="l['enCours']"
-              title="Supprimer">
-
-              🗑
-
-            </button>
-
-          </td>
-
-        </tr>
-
-      } @empty {
-
-        <tr>
-
-          <td
-            [attr.colspan]="actif().champs.length + 2 + (actif().statut ? 1 : 0)"
-            class="vide">
-
-            Aucun élément dans « {{ actif().label }} ».
-
-            Cliquez sur « Ajouter ».
-
-          </td>
-
-        </tr>
-
+    @for (l of lignes(); track l['id']) {
+    <tr>
+      @for (c of actif().champs; track c.cle) {
+      @if (champVisible(c) && !(actifId() === 'sousfamille' && c.cle === 'processusId')) {
+      <td>
+        @if (c.type === 'select') {
+        {{ libelle(c.source!, l[c.cle]) }}
+        } @else if (c.type === 'password') {
+        ••••••
+        } @else {
+        {{ (l[c.cle] !== null && l[c.cle] !== undefined && l[c.cle] !== '') ? l[c.cle] : '-' }}
+        }
+      </td>
       }
-
+      }
+      @if (actif().statut) {
+      <td>
+        @if (l['enCours']) {
+        <span class="badge">En cours</span>
+        } @else {
+        <button
+          type="button"
+          class="lien"
+          (click)="definirEnCours(l['id'])">
+          Définir en cours
+        </button>
+        }
+      </td>
+      }
+      <td class="actions">
+        <button
+          type="button"
+          class="modif"
+          (click)="ouvrir(l)"
+          title="Modifier">
+          ✏️
+        </button>
+        <button
+          type="button"
+          class="suppr"
+          (click)="supprimer(l['id'])"
+          [disabled]="l['enCours']"
+          title="Supprimer">
+          🗑
+        </button>
+      </td>
+    </tr>
+    } @empty {
+    <tr>
+      <td
+        [attr.colspan]="champsVisiblesCount() - (actifId() === 'sousfamille' ? 1 : 0) + 1 + (actif().statut ? 1 : 0)"
+        class="vide">
+        Aucun élément dans « {{ actif().label }} ».
+        Cliquez sur « Ajouter ».
+      </td>
+    </tr>
+    }
     </tbody>
-
   </table>
-
 </div>
 
-
 <!-- MODALE AJOUT / MODIFICATION -->
-
-<dialog #modal (click)="clicFond($event)">
-
+<dialog #modal (cancel)="$event.preventDefault()">
   @if (modalOuvert()) {
+  <div class="m-head">
+    <h2>
+      {{ modeEdition() ? 'Modifier' : 'Ajouter' }} :
+      {{ actif().label }}
+    </h2>
+    <button
+      class="x"
+      type="button"
+      (click)="fermer()">
+      ×
+    </button>
+  </div>
 
-    <div class="m-head">
+  @if (erreurFormulaire()) {
+  <div
+    class="message-erreur"
+    [class.erreur-500]="niveauErreur() === 'critique'"
+    [class.erreur-autre]="niveauErreur() === 'avertissement'"
+    role="alert">
+    <span class="message-erreur-icon">!</span>
+    <span>{{ erreurFormulaire() }}</span>
+  </div>
+  }
 
-      <h2>
-
-        {{ modeEdition() ? 'Modifier' : 'Ajouter' }} :
-
-        {{ actif().label }}
-
-      </h2>
-
-      <button
-        class="x"
-        type="button"
-        (click)="fermer()">
-
-        &times;
-
-      </button>
-
+  <form
+    [formGroup]="form"
+    autocomplete="off"
+    (ngSubmit)="enregistrer()">
+    @if (actifId() === 'sousfamille' && typeSousFamilleSelectionne()) {
+    <div class="bandeau-type-sousfamille">
+      <span
+        class="badge-type"
+        [class.badge-risque]="typeSousFamilleSelectionne() === 'RISQUE'"
+        [class.badge-constat]="typeSousFamilleSelectionne() === 'CONSTAT'">
+        Type : {{ typeSousFamilleSelectionne() === 'RISQUE' ? 'Risque' : 'Constat' }}
+      </span>
     </div>
-
-
-    <!-- MESSAGE D'ERREUR -->
-
-    @if (erreurFormulaire()) {
-
-      <div
-        class="message-erreur"
-        role="alert"
-        aria-live="assertive">
-
-        <span class="message-erreur-icon">!</span>
-
-        <span>{{ erreurFormulaire() }}</span>
-
-      </div>
-
     }
 
+    <div class="grid">
+      @for (c of actif().champs; track c.cle) {
+      @if (champVisible(c)) {
+      <div
+        [class.full]="c.pleine"
+        [class.reduit]="c.reduit"
+        [class.compact]="c.compact"
+        [class.champ-code]="c.cle.toLowerCase().includes('code')">
+        <label [for]="c.cle">
+          {{ c.label }}
+          @if (c.requis) {
+          <span class="requis" aria-hidden="true">*</span>
+          }
+        </label>
 
-    <form
-      [formGroup]="form"
-      (ngSubmit)="enregistrer()">
+        @if (c.type === 'textarea') {
+        <textarea
+          [id]="c.cle"
+          autocomplete="off"
+          [formControlName]="c.cle"></textarea>
+        } @else if (c.type === 'select') {
+        <select
+          [id]="c.cle"
+          autocomplete="off"
+          [formControlName]="c.cle">
+          <option value="" disabled>
+            Choisir...
+          </option>
+          @for (o of options(c.source!); track o['id']) {
+          <option [value]="o['id']">
+            {{ libelleOption(c.source!, o) }}
+          </option>
+          }
+        </select>
 
-      <div class="grid">
-
-        @for (c of actif().champs; track c.cle) {
-
-          <div [class.full]="c.pleine">
-
-            <label [for]="c.cle">
-              {{ c.label }}
-            </label>
-
-            @if (c.type === 'textarea') {
-
-              <textarea
-                [id]="c.cle"
-                [formControlName]="c.cle">
-              </textarea>
-
-            } @else if (c.type === 'select') {
-
-              <select
-                [id]="c.cle"
-                [formControlName]="c.cle">
-
-                <option value="" disabled>
-                  Choisir...
-                </option>
-
-                @for (o of options(c.source!); track o['id']) {
-
-                  <option [ngValue]="o['id']">
-
-                    {{ o[libelleCle[c.source!]] }}
-
-                  </option>
-
-                }
-
-              </select>
-
-              @if (options(c.source!).length === 0) {
-
-                <div class="err">
-
-                  Aucune option disponible.
-
-                  Vérifiez les données de l'API.
-
-                </div>
-
-              }
-
-            } @else {
-
-              <input
-                [id]="c.cle"
-                [formControlName]="c.cle"
-                [type]="
-                  c.type === 'date' ? 'date' :
-                  c.type === 'password' ? 'password' :
-                  c.type === 'number' ? 'number' : 'text'
-                ">
-
-            }
-
-            @if (
-              form.get(c.cle)?.touched &&
-              form.get(c.cle)?.invalid
-              ) {
-
-              <div class="err">
-                Ce champ est obligatoire.
-              </div>
-
-            }
-
-          </div>
-
+        @if (options(c.source!).length === 0) {
+        <div class="err">
+          Aucune option disponible.
+          Vérifiez les données de l'API.
+        </div>
+        }
+        } @else {
+        <input
+          [id]="c.cle"
+          autocomplete="off"
+          [formControlName]="c.cle"
+          [attr.maxlength]="c.maxChiffres ?? null"
+          [attr.inputmode]="c.chiffresUniquement ? 'numeric' : null"
+          (input)="c.chiffresUniquement ? surSaisieChiffres(c.cle, c.maxChiffres, $event) : null"
+          [type]="
+            c.type === 'date' ? 'date' :
+            c.type === 'password' ? 'password' :
+            c.type === 'number' ? 'number' : 'text'
+          ">
         }
 
-        @if (actif().statut) {
-
-          <label class="case full">
-
-            <input
-              type="checkbox"
-              formControlName="enCours">
-
-            Définir comme année en cours
-
-          </label>
-
+        @if (
+        form.get(c.cle)?.touched &&
+        form.get(c.cle)?.invalid
+        ) {
+        <div class="err">
+          @if (form.get(c.cle)?.hasError('pattern')) {
+          @if (c.maxChiffres === 4) {
+          Entrez une année de 4 chiffres.
+          } @else {
+          Entrez seulement des chiffres.
+          }
+          } @else if (form.get(c.cle)?.hasError('minlength') || form.get(c.cle)?.hasError('maxlength')) {
+          @if (c.maxChiffres === 4) {
+          Entrez une année de 4 chiffres.
+          } @else {
+          Longueur invalide.
+          }
+          } @else if (form.get(c.cle)?.hasError('required')) {
+          Ce champ est obligatoire.
+          }
+        </div>
         }
-
       </div>
-
-      <div class="m-foot">
-
-        <button
-          class="btn"
-          type="button"
-          (click)="fermer()">
-
-          Annuler
-
-        </button>
-
-        <button
-          class="btn primary"
-          type="submit">
-
-          {{ modeEdition() ? 'Mettre à jour' : 'Continuer' }}
-
-        </button>
-
-      </div>
-
-    </form>
-
-  }
-
-</dialog>
-
-
-<!-- MODALE DE CONFIRMATION -->
-
-<dialog
-  #confirmationModal
-  class="confirmation-modal"
-  (click)="clicFondConfirmation($event)">
-
-  @if (confirmationOuverte()) {
-
-    <div class="m-head">
-
-      <h2>Confirmer l'ajout</h2>
-
-      <button
-        class="x"
-        type="button"
-        (click)="annulerConfirmation()">
-
-        &times;
-
-      </button>
-
+      }
+      }
     </div>
 
-    <section class="confirmation">
-
-      <p>
-
-        Voulez-vous ajouter
-
-        {{ nomElementConfirmation() }}
-
-        <strong>
-          {{ libelleConfirmation() }}
-        </strong>
-
-        ?
-
-      </p>
-
-      <div class="m-foot">
-
-        <button
-          class="btn btn-annuler"
-          type="button"
-          (click)="annulerConfirmation()">
-
-          Annuler
-
-        </button>
-
-        <button
-          class="btn btn-confirmer"
-          type="button"
-          (click)="confirmerEnregistrement()">
-
-          Confirmer
-
-        </button>
-
-      </div>
-
-    </section>
-
+    <div class="m-foot">
+      <button
+        class="btn"
+        type="button"
+        (click)="fermer()">
+        Annuler
+      </button>
+      <button
+        class="btn primary"
+        type="submit">
+        {{ modeEdition() ? 'Mettre à jour' : 'Continuer' }}
+      </button>
+    </div>
+  </form>
   }
+</dialog>
 
+<!-- MODALE DE CONFIRMATION D'AJOUT -->
+<dialog
+  #confirmationModal
+  class="confirmation-modal confirmation-centree"
+  (cancel)="$event.preventDefault()">
+  @if (confirmationOuverte()) {
+  <div class="m-head">
+    <h2>Confirmer l'ajout</h2>
+    <button
+      class="x"
+      type="button"
+      (click)="annulerConfirmation()">
+      ×
+    </button>
+  </div>
+
+  <section class="confirmation confirmation-centree-contenu">
+    <p>
+      Voulez-vous ajouter
+      {{ nomElementConfirmation() }}
+      <strong>
+        {{ libelleConfirmation() }}
+      </strong>
+      ?
+    </p>
+
+    <div class="m-foot m-foot-centre">
+      <button
+        class="btn btn-annuler"
+        type="button"
+        (click)="annulerConfirmation()">
+        Non
+      </button>
+      <button
+        class="btn btn-confirmer"
+        type="button"
+        (click)="confirmerEnregistrement()">
+        Oui
+      </button>
+    </div>
+  </section>
+  }
+</dialog>
+
+<!-- MODALE DE CONFIRMATION DE SUPPRESSION -->
+<dialog
+  #suppressionModal
+  class="confirmation-modal confirmation-centree"
+  (cancel)="$event.preventDefault()">
+  @if (suppressionOuverte()) {
+  <div class="m-head">
+    <h2>Confirmer la suppression</h2>
+    <button
+      class="x"
+      type="button"
+      (click)="annulerSuppression()">
+      ×
+    </button>
+  </div>
+
+  <section class="confirmation confirmation-centree-contenu">
+    <p>
+      Voulez-vous vraiment supprimer
+      {{ nomElementConfirmation() }}
+      <strong>
+        {{ elementASupprimer() }}
+      </strong>
+      ?
+    </p>
+
+    <p class="suppr-alerte">
+      Cette action est irréversible.
+    </p>
+
+    <div class="m-foot m-foot-centre">
+      <button
+        class="btn btn-neutre"
+        type="button"
+        (click)="annulerSuppression()">
+        Non
+      </button>
+      <button
+        class="btn btn-supprimer"
+        type="button"
+        (click)="confirmerSuppression()">
+        Oui
+      </button>
+    </div>
+  </section>
+  }
+</dialog>
+
+<!-- MODALE DE CONFIRMATION DE CLÔTURE GLOBALE -->
+<dialog
+  #clotureModal
+  class="confirmation-modal confirmation-centree"
+  (cancel)="$event.preventDefault()">
+  @if (clotureOuverte()) {
+  <div class="m-head">
+    <h2>Confirmer la clôture</h2>
+    <button
+      class="x"
+      type="button"
+      (click)="annulerClotureTout()">
+      ×
+    </button>
+  </div>
+
+  <section class="confirmation confirmation-centree-contenu">
+    <p>
+      Voulez-vous vraiment clôturer tous les éléments de
+      <strong>{{ actif().label }}</strong>
+      ?
+    </p>
+
+    <div class="m-foot m-foot-centre">
+      <button
+        class="btn btn-annuler"
+        type="button"
+        (click)="annulerClotureTout()">
+        Non
+      </button>
+      <button
+        class="btn btn-confirmer"
+        type="button"
+        (click)="confirmerClotureTout()">
+        Oui
+      </button>
+    </div>
+  </section>
+  }
 </dialog>

@@ -1,28 +1,92 @@
 <div class="login-card">
+  <svg class="wave wave-top" viewBox="0 0 320 130" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0,0 H320 C220,8 110,45 0,130 Z" fill="#f57c00"/>
+    <path d="M0,100 C90,45 190,12 285,0 H305 C205,18 100,58 0,128 Z" fill="#fff" opacity=".95"/>
+  </svg>
+  <svg class="wave wave-bottom" viewBox="0 0 320 130" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M320,130 H0 C100,122 210,85 320,0 Z" fill="#159447"/>
+    <path d="M320,40 C240,90 140,118 40,130 H0 C110,115 220,78 320,16 Z" fill="#f57c00"/>
+    <path d="M320,22 C235,78 135,110 30,130 H60 C160,112 250,72 320,4 Z" fill="#fff"/>
+  </svg>
+
   <div class="login-header">
-    <h2>BIENVENUE A LINX!</h2>
-    <p>Connectez-vous pour y acceder.</p>
+    <div class="logo-wrap">
+      <img src="/img_1.png" alt="Trésor" />
+    </div>
+    <span class="brand-sep"></span>
+    <div class="brand-text">
+      <h2>LINX</h2>
+      <p>GESTION DES MISSIONS</p>
+    </div>
   </div>
-  <div class="logo-wrap">
-    <img src="img_1.png" alt="Trésor" />
-  </div>
+
+  <p class="intro">
+    Accédez à votre espace de gestion des missions d'inspection et d'audit.
+  </p>
 
   <form [formGroup]="loginForm" (ngSubmit)="connexion()">
     <label>Matricule</label>
-    <input type="text" formControlName="matricule" placeholder="Entrez votre matricule" />
+    <div class="field">
+      <svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="#1b6b3a">
+        <circle cx="12" cy="7" r="4.5"/>
+        <path d="M3 21c0-4.5 4-7.5 9-7.5s9 3 9 7.5z"/>
+      </svg>
+      <input type="text" formControlName="matricule" placeholder="Entrez votre matricule" />
+    </div>
 
     <label>Mot de passe</label>
-    <div class="pwd-group">
-      <input [type]="afficherMdp ? 'text' : 'password'" formControlName="motDePasse"
+    <div class="field pwd-group">
+      <input [type]="afficherMdp ? 'text' : 'password'"
+             formControlName="motDePasse"
              placeholder="Entrez votre mot de passe" />
-      <button type="button" class="eye" (click)="afficherMdp = !afficherMdp">👁</button>
+      <button type="button"
+              class="eye"
+              (click)="afficherMdp = !afficherMdp"
+              [attr.aria-label]="afficherMdp ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              [attr.title]="afficherMdp ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+        <!-- Œil ouvert -->
+        <svg *ngIf="!afficherMdp"
+             viewBox="0 0 24 24"
+             width="20"
+             height="20"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+
+        <!-- Œil barré -->
+        <svg *ngIf="afficherMdp"
+             viewBox="0 0 24 24"
+             width="20"
+             height="20"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.79 21.79 0 0 1-2.16 3.19"></path>
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+      </button>
     </div>
 
     <label class="remember">
       <input type="checkbox" formControlName="remember" /> Se souvenir de moi
     </label>
-    <button type="submit" class="btn-connexion" [disabled]="isLoading">
-      {{ isLoading ? 'Connexion en cours...' : 'Connexion' }}
+
+    <button type="submit" class="btn-connexion"
+            [class.loading]="isLoading()"
+            [disabled]="isLoading() || redirectionEnCours()">
+      {{ isLoading() ? 'Connexion en cours...' : 'Connexion' }}
     </button>
   </form>
+
+  <div class="login-footer">LINX V2 • Accès réservé aux utilisateurs autorisés</div>
 </div>
