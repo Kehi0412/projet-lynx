@@ -30,7 +30,9 @@
     <thead>
     <tr>
       @for (c of actif().champs; track c.cle) {
+      @if (champVisible(c) && !(actifId() === 'sousfamille' && c.cle === 'processusId')) {
       <th>{{ c.label }}</th>
+      }
       }
       @if (actif().statut) {
       <th>Statut</th>
@@ -42,6 +44,7 @@
     @for (l of lignes(); track l['id']) {
     <tr>
       @for (c of actif().champs; track c.cle) {
+      @if (champVisible(c) && !(actifId() === 'sousfamille' && c.cle === 'processusId')) {
       <td>
         @if (c.type === 'select') {
         {{ libelle(c.source!, l[c.cle]) }}
@@ -51,6 +54,7 @@
         {{ (l[c.cle] !== null && l[c.cle] !== undefined && l[c.cle] !== '') ? l[c.cle] : '-' }}
         }
       </td>
+      }
       }
       @if (actif().statut) {
       <td>
@@ -87,7 +91,7 @@
     } @empty {
     <tr>
       <td
-        [attr.colspan]="actif().champs.length + 1 + (actif().statut ? 1 : 0)"
+        [attr.colspan]="champsVisiblesCount() - (actifId() === 'sousfamille' ? 1 : 0) + 1 + (actif().statut ? 1 : 0)"
         class="vide">
         Aucun élément dans « {{ actif().label }} ».
         Cliquez sur « Ajouter ».
@@ -99,7 +103,7 @@
 </div>
 
 <!-- MODALE AJOUT / MODIFICATION -->
-<dialog #modal (click)="clicFond($event)">
+<dialog #modal (cancel)="$event.preventDefault()">
   @if (modalOuvert()) {
   <div class="m-head">
     <h2>
@@ -115,7 +119,11 @@
   </div>
 
   @if (erreurFormulaire()) {
-  <div class="message-erreur" role="alert">
+  <div
+    class="message-erreur"
+    [class.erreur-500]="niveauErreur() === 'critique'"
+    [class.erreur-autre]="niveauErreur() === 'avertissement'"
+    role="alert">
     <span class="message-erreur-icon">!</span>
     <span>{{ erreurFormulaire() }}</span>
   </div>
@@ -123,10 +131,27 @@
 
   <form
     [formGroup]="form"
+    autocomplete="off"
     (ngSubmit)="enregistrer()">
+    @if (actifId() === 'sousfamille' && typeSousFamilleSelectionne()) {
+    <div class="bandeau-type-sousfamille">
+      <span
+        class="badge-type"
+        [class.badge-risque]="typeSousFamilleSelectionne() === 'RISQUE'"
+        [class.badge-constat]="typeSousFamilleSelectionne() === 'CONSTAT'">
+        Type : {{ typeSousFamilleSelectionne() === 'RISQUE' ? 'Risque' : 'Constat' }}
+      </span>
+    </div>
+    }
+
     <div class="grid">
       @for (c of actif().champs; track c.cle) {
-      <div [class.full]="c.pleine">
+      @if (champVisible(c)) {
+      <div
+        [class.full]="c.pleine"
+        [class.reduit]="c.reduit"
+        [class.compact]="c.compact"
+        [class.champ-code]="c.cle.toLowerCase().includes('code')">
         <label [for]="c.cle">
           {{ c.label }}
           @if (c.requis) {
@@ -137,17 +162,19 @@
         @if (c.type === 'textarea') {
         <textarea
           [id]="c.cle"
+          autocomplete="off"
           [formControlName]="c.cle"></textarea>
         } @else if (c.type === 'select') {
         <select
           [id]="c.cle"
+          autocomplete="off"
           [formControlName]="c.cle">
           <option value="" disabled>
             Choisir...
           </option>
           @for (o of options(c.source!); track o['id']) {
-          <option [ngValue]="o['id']">
-            {{ libelle(c.source!, o['id']) }}
+          <option [value]="o['id']">
+            {{ libelleOption(c.source!, o) }}
           </option>
           }
         </select>
@@ -161,6 +188,7 @@
         } @else {
         <input
           [id]="c.cle"
+          autocomplete="off"
           [formControlName]="c.cle"
           [attr.maxlength]="c.maxChiffres ?? null"
           [attr.inputmode]="c.chiffresUniquement ? 'numeric' : null"
@@ -196,6 +224,7 @@
         }
       </div>
       }
+      }
     </div>
 
     <div class="m-foot">
@@ -219,7 +248,7 @@
 <dialog
   #confirmationModal
   class="confirmation-modal confirmation-centree"
-  (click)="clicFondConfirmation($event)">
+  (cancel)="$event.preventDefault()">
   @if (confirmationOuverte()) {
   <div class="m-head">
     <h2>Confirmer l'ajout</h2>
@@ -263,7 +292,7 @@
 <dialog
   #suppressionModal
   class="confirmation-modal confirmation-centree"
-  (click)="clicFondSuppression($event)">
+  (cancel)="$event.preventDefault()">
   @if (suppressionOuverte()) {
   <div class="m-head">
     <h2>Confirmer la suppression</h2>
@@ -311,7 +340,7 @@
 <dialog
   #clotureModal
   class="confirmation-modal confirmation-centree"
-  (click)="clicFondCloture($event)">
+  (cancel)="$event.preventDefault()">
   @if (clotureOuverte()) {
   <div class="m-head">
     <h2>Confirmer la clôture</h2>
@@ -347,4 +376,3 @@
   </section>
   }
 </dialog>
-

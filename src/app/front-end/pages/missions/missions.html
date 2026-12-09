@@ -58,6 +58,12 @@
   </div>
 
   <form [formGroup]="form" (ngSubmit)="enregistrer()">
+    @if (erreurEnregistrement()) {
+    <div class="err" role="alert">
+      {{ erreurEnregistrement() }}
+    </div>
+    }
+
     <div class="grid">
       <div>
         <label for="codeMission">Code mission <span class="requis" aria-hidden="true">*</span></label>
@@ -164,7 +170,7 @@
   </form>
 </dialog>
 
-<dialog #modalSuppression class="confirm-dialog" (click)="$event.target === modalSuppression && annulerSuppression()">
+<dialog #modalSuppression class="confirm-dialog" (click)="clicFondSuppression($event)">
   <div class="confirm-box">
     <h3>Confirmation de suppression</h3>
     <p>Voulez-vous vraiment supprimer cette mission ?</p>

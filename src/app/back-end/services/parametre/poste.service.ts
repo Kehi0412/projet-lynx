@@ -9,10 +9,14 @@ export interface Poste {
   libelleCourt: string;
   libelleLong: string;
   matriculeResponsable: string;
+  estIRT: boolean;
   typePosteId: number;
   typePosteLibelle?: string;
-  processusId: number;
-  processusLibelle?: string;
+  creerPar?: string;
+  creeLe?: string;
+  modifierPar?: string;
+  modifierLe?: string;
+  supprimer?: boolean;
 }
 
 @Injectable({
@@ -46,7 +50,7 @@ export class PosteService {
   }
 
   // Ajouter un poste
-  create(poste: Poste): Observable<any> {
+  create(poste: Partial<Poste>): Observable<any> {
     return this.apiService._post(this.endpoint, poste).pipe(
       map((res: any) => res),
       catchError((error: any) => {
@@ -57,7 +61,7 @@ export class PosteService {
   }
 
   // Modifier un poste
-  update(id: number, poste: Poste): Observable<any> {
+  update(id: number, poste: Partial<Poste>): Observable<any> {
     return this.apiService._put(`${this.endpoint}/${id}`, poste).pipe(
       map((res: any) => res),
       catchError((error: any) => {

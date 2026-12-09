@@ -39,11 +39,6 @@ export class TypeMissionService {
   }
 
   private _handleError(error: any) {
-    const errMsg = error.message
-      ? error.message
-      : error.status
-        ? `${error.status} - ${error.statusText}`
-        : 'Server error';
-    return throwError(errMsg);
+    return throwError(() => error);
   }
 }

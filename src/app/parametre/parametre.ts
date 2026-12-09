@@ -3,7 +3,6 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 
-// SERVICES
 import { AnneeExerciceService } from '../back-end/services/parametre/anneeExercice.service';
 import { AgentService } from '../back-end/services/parametre/agent.service';
 import { CategorieService } from '../back-end/services/parametre/categorie.service';
@@ -22,9 +21,12 @@ interface Champ {
   source?: string;
   requis?: boolean;
   pleine?: boolean;
+  reduit?: boolean;
+  compact?: boolean;
   valeurParDefaut?: any;
   chiffresUniquement?: boolean;
   maxChiffres?: number;
+  conditionnel?: 'constatSeulement';
 }
 
 interface Param {
@@ -57,12 +59,11 @@ export const PARAMS: Param[] = [
     label: 'Catégorie',
     champs: [
       { cle: 'nom', label: 'Nom', requis: true },
-      { cle: 'type', label: 'Type', requis: true },
       {
-        cle: 'idTypeMission',
-        label: 'Type de mission',
+        cle: 'type',
+        label: 'Type',
         type: 'select',
-        source: 'type',
+        source: 'typeCategorieListe',
         requis: true,
       },
     ],
@@ -71,8 +72,14 @@ export const PARAMS: Param[] = [
     id: 'type',
     label: 'Type de mission',
     champs: [
-      { cle: 'codeTypeMission', label: 'Lib', requis: true },
-      { cle: 'categorieMission', label: 'Catégorie', requis: true },
+      {
+        cle: 'categorieId',
+        label: 'Catégorie',
+        type: 'select',
+        source: 'categorie',
+        requis: true,
+      },
+      { cle: 'codeTypeMission', label: 'Libellé', requis: true, reduit: true },
     ],
   },
   {
@@ -107,7 +114,7 @@ export const PARAMS: Param[] = [
         source: 'typeposte',
         requis: true,
       },
-      { cle: 'codePoste', label: 'Code poste', requis: true },
+      { cle: 'codePoste', label: 'Code poste', requis: true, reduit: true },
       { cle: 'libelleCourt', label: 'Libellé court', requis: true },
       {
         cle: 'libelleLong',
@@ -115,6 +122,7 @@ export const PARAMS: Param[] = [
         type: 'textarea',
         requis: true,
         pleine: true,
+        compact: true,
       },
       {
         cle: 'processusId',
@@ -122,11 +130,13 @@ export const PARAMS: Param[] = [
         type: 'select',
         source: 'processus',
         requis: true,
+        pleine: true,
       },
       {
         cle: 'matriculeResponsable',
         label: 'Responsable de poste',
         requis: true,
+        pleine: true,
       },
     ],
   },
@@ -134,7 +144,8 @@ export const PARAMS: Param[] = [
     id: 'processus',
     label: 'Processus',
     champs: [
-      { cle: 'code', label: 'Code', requis: true },
+      { cle: 'code', label: 'Code', requis: true, reduit: true },
+      { cle: 'libelle', label: 'Libellé', requis: true },
       { cle: 'libelleCourt', label: 'Libellé court', requis: true },
       {
         cle: 'libelleLongProcessus',
@@ -142,6 +153,20 @@ export const PARAMS: Param[] = [
         type: 'textarea',
         requis: true,
         pleine: true,
+      },
+      {
+        cle: 'posteId',
+        label: 'Identifiant du poste',
+        type: 'number',
+        requis: true,
+        chiffresUniquement: true,
+      },
+      {
+        cle: 'typeProcessusId',
+        label: 'Identifiant du type de processus',
+        type: 'number',
+        requis: true,
+        chiffresUniquement: true,
       },
     ],
   },
@@ -215,7 +240,15 @@ export const PARAMS: Param[] = [
     id: 'famille',
     label: 'Famille',
     champs: [
-      { cle: 'codeFamille', label: 'Code', requis: true },
+      {
+        cle: 'typeFamille',
+        label: 'Type famille',
+        type: 'select',
+        source: 'typeFamille',
+        requis: true,
+        pleine: true,
+      },
+      { cle: 'codeFamille', label: 'Code', requis: true, reduit: true },
       {
         cle: 'libelle',
         label: 'Libellé',
@@ -228,14 +261,31 @@ export const PARAMS: Param[] = [
     label: 'Sous-famille',
     champs: [
       {
-        cle: 'typeSousFamille',
-        label: 'Type famille',
+        cle: 'idFamille',
+        label: 'Famille',
         type: 'select',
-        source: 'typeElement',
+        source: 'famille',
+        requis: true,
+        conditionnel: 'constatSeulement',
+      },
+      {
+        cle: 'processusId',
+        label: 'Processus',
+        type: 'text',
+        requis: true,
+        conditionnel: 'constatSeulement',
+      },
+      {
+        cle: 'codeSousFamille',
+        label: 'Code',
+        requis: true,
+        reduit: true,
+      },
+      {
+        cle: 'libelleSousFamille',
+        label: 'Libellé',
         requis: true,
       },
-      { cle: 'codeSousFamille', label: 'Code', requis: true },
-      { cle: 'libelleSousFamille', label: 'Libellé', requis: true },
     ],
   },
   {
@@ -264,7 +314,9 @@ export class Parametre implements OnInit {
   private toast = inject(ToastrService);
 
   erreurFormulaire = signal('');
+  niveauErreur = signal<'aucun' | 'avertissement' | 'critique'>('aucun');
   private timerErreur: ReturnType<typeof setTimeout> | null = null;
+  typeSousFamilleSelectionne = signal<'CONSTAT' | 'RISQUE' | ''>('');
 
   private anneeService = inject(AnneeExerciceService);
   private agentService = inject(AgentService);
@@ -374,19 +426,24 @@ export class Parametre implements OnInit {
     sousfamille: [],
     typeposte: [],
 
+    typeCategorieListe: [
+      { id: 'AUDIT', libelle: 'AUDIT' },
+      { id: 'INSPECTION', libelle: 'INSPECTION' },
+    ],
+
     sousFamilleChoix: [
       { id: 'SOUS_FAMILLE_RISQUE', libelle: 'Sous-famille risque' },
       { id: 'SOUS_FAMILLE_CONSTANT', libelle: 'Sous-famille constant' },
     ],
 
     typeElement: [
-      { id: 'SOUS_FAMILLE_RISQUE', libelle: 'Sous-famille risque' },
-      { id: 'SOUS_FAMILLE_CONSTAT', libelle: 'Sous-famille constat' },
+      { id: 'SOUS_FAMILLE_CONSTAT', libelle: 'Constat' },
+      { id: 'SOUS_FAMILLE_RISQUE', libelle: 'Risque' },
     ],
 
     typeFamille: [
-      { id: 'Risque', libelle: 'Risque' },
-      { id: 'Constant', libelle: 'Constant' },
+      { id: 'CONSTAT', libelle: 'Constat' },
+      { id: 'RISQUE', libelle: 'Risque' },
     ],
 
     typePosteListe: [
@@ -405,7 +462,9 @@ export class Parametre implements OnInit {
   form: FormGroup = this.fb.group({});
 
   libelleCle: Record<string, string> = {
-    type: 'categorieMission',
+    categorie: 'nom',
+    type: 'codeTypeMission',
+    typeCategorieListe: 'libelle',
     famille: 'libelle',
     sousfamille: 'libelleSousFamille',
     typeElement: 'libelle',
@@ -434,15 +493,149 @@ export class Parametre implements OnInit {
     Number(localStorage.getItem('linx_annee_en_cours')) || null,
   );
 
-  private afficherErreurTemporaire(msg: string, dureeMs = 4000) {
+  private formaterLibelleFamille(opt: Ligne): string {
+    const brut = String(
+      opt['typeFamille'] ?? opt['type'] ?? opt['libelle'] ?? opt['libelleFamille'] ?? opt['nom'] ?? '',
+    ).trim();
+
+    const upper = brut.toUpperCase();
+    if (upper.includes('CONSTAT')) {
+      return 'Constat';
+    }
+    if (upper.includes('RISQUE')) {
+      return 'Risque';
+    }
+
+    const index = this.options('famille').findIndex((f) => f['id'] == opt['id']);
+    if (index === 0) return 'Constat';
+    return 'Risque';
+  }
+
+  private estFamilleConstat(familleId: any): boolean {
+    if (familleId === '' || familleId === null || familleId === undefined) return false;
+    const liste = this.options('famille');
+    const index = liste.findIndex((f) => f['id'] == familleId);
+    const famille = index >= 0 ? liste[index] : undefined;
+
+    if (famille) {
+      const marqueur = String(
+        famille['typeFamille'] ?? famille['type'] ?? famille['nature'] ?? famille['libelle'] ?? '',
+      )
+        .trim()
+        .toUpperCase();
+      if (marqueur.includes('CONSTAT')) return true;
+      if (marqueur.includes('RISQUE')) return false;
+    }
+
+    return index === 0;
+  }
+
+  private estFamilleRisque(familleId: any): boolean {
+    if (familleId === '' || familleId === null || familleId === undefined) return false;
+    const liste = this.options('famille');
+    const index = liste.findIndex((f) => f['id'] == familleId);
+    const famille = index >= 0 ? liste[index] : undefined;
+
+    if (famille) {
+      const marqueur = String(
+        famille['typeFamille'] ?? famille['type'] ?? famille['nature'] ?? famille['libelle'] ?? '',
+      )
+        .trim()
+        .toUpperCase();
+      if (marqueur.includes('RISQUE')) return true;
+      if (marqueur.includes('CONSTAT')) return false;
+    }
+
+    return index > 0;
+  }
+
+  champVisible(champ: Champ): boolean {
+    if (this.actifId() !== 'sousfamille') return true;
+    if (this.typeSousFamilleSelectionne() === 'RISQUE') {
+      return champ.cle === 'codeSousFamille' || champ.cle === 'libelleSousFamille';
+    }
+    return true;
+  }
+
+  champsVisiblesCount(): number {
+    return this.actif().champs.filter((c) => this.champVisible(c)).length;
+  }
+
+  surChangementTypeSousFamille(event: Event) {
+    const select = event.target as HTMLSelectElement;
+    this.synchroniserChampsConditionnels(select.value);
+  }
+
+  private synchroniserChampsConditionnels(valeurFamilleId: any) {
+    if (this.actifId() !== 'sousfamille') return;
+
+    const estConstat = this.estFamilleConstat(valeurFamilleId);
+    const estRisque = this.estFamilleRisque(valeurFamilleId);
+
+    this.typeSousFamilleSelectionne.set(estConstat ? 'CONSTAT' : estRisque ? 'RISQUE' : '');
+
+    for (const champ of this.actif().champs) {
+      if (champ.cle === 'codeSousFamille' || champ.cle === 'libelleSousFamille') continue;
+      const ctrl = this.form.get(champ.cle);
+      if (!ctrl) continue;
+
+      if (estRisque) {
+        ctrl.clearValidators();
+        ctrl.setValue('', { emitEvent: false });
+      } else {
+        ctrl.setValidators(champ.requis ? [Validators.required] : []);
+      }
+      ctrl.updateValueAndValidity({ emitEvent: false });
+    }
+  }
+
+  private formaterPayloadAnnee(source: Record<string, any>): {
+    libelleAnnee: string;
+    theme: string;
+  } {
+    return {
+      libelleAnnee: String(source['libelleAnnee'] ?? '').trim(),
+      theme: String(source['theme'] ?? '').trim(),
+    };
+  }
+
+  private extraireStatut(err: any): number {
+    const texte = typeof err === 'string' ? err : String(err?.message ?? '');
+    return typeof err === 'object' && err?.status !== undefined
+      ? Number(err.status)
+      : Number(/:\s*(\d{3})\b/.exec(texte)?.[1] ?? NaN);
+  }
+
+  private afficherErreurTemporaire(
+    msg: string,
+    dureeMs = 4000,
+    niveau: 'aucun' | 'avertissement' | 'critique' = 'avertissement',
+  ) {
     if (this.timerErreur) {
       clearTimeout(this.timerErreur);
     }
     this.erreurFormulaire.set(msg);
+    this.niveauErreur.set(msg ? niveau : 'aucun');
     if (msg) {
       this.timerErreur = setTimeout(() => {
         this.erreurFormulaire.set('');
+        this.niveauErreur.set('aucun');
       }, dureeMs);
+    }
+  }
+
+  private notifierErreur(err: any, defaut: string, titre: string, enregistrement = false) {
+    const statut = this.extraireStatut(err);
+    const estErreur500 = !Number.isNaN(statut) && statut >= 500;
+    const niveau: 'avertissement' | 'critique' = estErreur500 ? 'critique' : 'avertissement';
+    const msg = this.messageErreur(err, defaut, enregistrement);
+
+    this.afficherErreurTemporaire(msg, 6000, niveau);
+
+    if (estErreur500) {
+      this.toast.error(msg, titre, { toastClass: 'ngx-toastr erreur-500' });
+    } else {
+      this.toast.warning(msg, titre, { toastClass: 'ngx-toastr erreur-autre' });
     }
   }
 
@@ -496,12 +689,7 @@ export class Parametre implements OnInit {
   }
 
   private messageErreur(err: any, defaut: string, enregistrement = false): string {
-    const texte = typeof err === 'string' ? err : String(err?.message ?? '');
-
-    const statut: number =
-      typeof err === 'object' && err?.status !== undefined
-        ? Number(err.status)
-        : Number(/:\s*(\d{3})\b/.exec(texte)?.[1] ?? NaN);
+    const statut = this.extraireStatut(err);
 
     if (statut === 0) return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
     if (statut === 401 || statut === 403)
@@ -510,7 +698,10 @@ export class Parametre implements OnInit {
 
     if (enregistrement && statut === 409) return 'Cette valeur existe déjà.';
     if (enregistrement && statut === 400) {
-      return "Le serveur a refusé ces données. Vérifiez qu'elles n'existent pas déjà.";
+      return (
+        err?.error?.message ??
+        "Le serveur a refusé ces données. Vérifiez les champs saisis ou qu'elles n'existent pas déjà."
+      );
     }
 
     return err?.error?.message ?? err?.error?.error ?? defaut;
@@ -520,9 +711,31 @@ export class Parametre implements OnInit {
     return this.donnees()[source] ?? [];
   }
 
+  libelleOption(source: string, opt: Ligne): string {
+    if (source === 'processus') {
+      const code = opt['code'] != null ? String(opt['code']).trim() : '';
+      const lib = String(opt['libelle'] ?? opt['libelleCourt'] ?? opt['libelleLongProcessus'] ?? '').trim();
+      if (code && lib) return `${code} - ${lib}`;
+      return code || lib || '-';
+    }
+    if (source === 'famille') {
+      return this.formaterLibelleFamille(opt);
+    }
+    return this.libelle(source, opt['id']);
+  }
+
   libelle(source: string, id: any) {
     const l = this.options(source).find((x) => x['id'] == id);
     if (!l) return '-';
+    if (source === 'processus') {
+      const code = l['code'] != null ? String(l['code']).trim() : '';
+      const lib = String(l['libelle'] ?? l['libelleCourt'] ?? l['libelleLongProcessus'] ?? '').trim();
+      if (code && lib) return `${code} - ${lib}`;
+      return code || lib || '-';
+    }
+    if (source === 'famille') {
+      return this.formaterLibelleFamille(l);
+    }
     return (
       l[this.libelleCle[source]] ?? l['libelle'] ?? l['libelleLong'] ?? l['libelleCourt'] ?? '-'
     );
@@ -541,7 +754,7 @@ export class Parametre implements OnInit {
 
   libelleConfirmation(): string {
     const champLibelle = this.actif().champs.find((champ) =>
-      champ.cle.toLowerCase().includes('libelle'),
+      champ.cle.toLowerCase().includes('libelle') || champ.cle === 'nom',
     );
     const champAffiche = champLibelle ?? this.actif().champs[0];
     return champAffiche ? this.valeurConfirmation(champAffiche) : '-';
@@ -582,6 +795,13 @@ export class Parametre implements OnInit {
   }
 
   ouvrir(ligne?: Ligne) {
+    if (this.actifId() === 'type' && this.options('categorie').length === 0) {
+      this.charger('categorie');
+    }
+    if (this.actifId() === 'sousfamille' && this.options('famille').length === 0) {
+      this.charger('famille');
+    }
+
     const p = this.actif();
     const controles: Record<string, any> = {};
 
@@ -605,6 +825,12 @@ export class Parametre implements OnInit {
     this.form = this.fb.group(controles);
     this.editId.set(ligne ? Number(ligne['id']) : null);
 
+    this.synchroniserChampsConditionnels(this.form.get('idFamille')?.value);
+
+    this.form.get('idFamille')?.valueChanges.subscribe((val) => {
+      this.synchroniserChampsConditionnels(val);
+    });
+
     this.afficherErreurTemporaire('');
     this.form.valueChanges.subscribe(() => this.afficherErreurTemporaire(''));
 
@@ -621,19 +847,17 @@ export class Parametre implements OnInit {
     this.modalOuvert.set(false);
     this.confirmationOuverte.set(false);
     this.erreurFormulaire.set('');
+    this.niveauErreur.set('aucun');
+    this.typeSousFamilleSelectionne.set('');
     this.editId.set(null);
   }
 
-  clicFond(e: MouseEvent) {
-    if (e.target === this.modal().nativeElement) {
-      this.fermer();
-    }
+  clicFond(_e: MouseEvent) {
+    // La modale reste ouverte en cas de clic à l'extérieur
   }
 
-  clicFondConfirmation(e: MouseEvent) {
-    if (e.target === this.confirmationModal().nativeElement) {
-      this.annulerConfirmation();
-    }
+  clicFondConfirmation(_e: MouseEvent) {
+    // La modale de confirmation reste ouverte en cas de clic à l'extérieur
   }
 
   demanderConfirmation() {
@@ -737,6 +961,11 @@ export class Parametre implements OnInit {
     };
 
     for (const champ of this.actif().champs) {
+      if (!this.champVisible(champ)) {
+        delete valeurs[champ.cle];
+        continue;
+      }
+
       const val = valeurs[champ.cle];
       if (val === '' || val === null || val === undefined) continue;
 
@@ -754,7 +983,45 @@ export class Parametre implements OnInit {
     const a = this.api[id];
 
     if (a) {
-      const requete = editId !== null ? a.update(editId, valeurs) : a.create(valeurs);
+      const payloadBase = id === 'annee' ? this.formaterPayloadAnnee(valeurs) : valeurs;
+      let payload: Record<string, any> = payloadBase;
+
+      if (id === 'type') {
+        payload = {
+          categorieId: Number(valeurs['categorieId']),
+          codeTypeMission: String(valeurs['codeTypeMission'] ?? '').trim(),
+        };
+      } else if (id === 'categorie') {
+        payload = {
+          nom: String(valeurs['nom'] ?? '').trim(),
+          type: String(valeurs['type'] ?? '').trim(),
+        };
+      } else if (id === 'processus') {
+        payload = {
+          code: String(valeurs['code'] ?? '').trim(),
+          libelle: String(valeurs['libelle'] ?? '').trim(),
+          libelleCourt: String(valeurs['libelleCourt'] ?? '').trim(),
+          libelleLongProcessus: String(valeurs['libelleLongProcessus'] ?? '').trim(),
+          posteId: Number(valeurs['posteId']),
+          typeProcessusId: Number(valeurs['typeProcessusId']),
+        };
+      } else if (id === 'sousfamille') {
+        const estRisque = this.typeSousFamilleSelectionne() === 'RISQUE';
+        payload = {
+          codeSousFamille: String(valeurs['codeSousFamille'] ?? '').trim(),
+          libelleSousFamille: String(valeurs['libelleSousFamille'] ?? '').trim(),
+        };
+        if (!estRisque) {
+          if (valeurs['idFamille'] !== '' && valeurs['idFamille'] != null) {
+            payload['idFamille'] = Number(valeurs['idFamille']);
+          }
+          if (String(valeurs['processusId'] ?? '').trim() !== '') {
+            payload['processusId'] = String(valeurs['processusId'] ?? '').trim();
+          }
+        }
+      }
+
+      const requete = editId !== null ? a.update(editId, payload) : a.create(payload);
 
       requete.subscribe({
         next: () => {
@@ -763,8 +1030,8 @@ export class Parametre implements OnInit {
           this.toast.success(editId !== null ? 'Modifié avec succès' : 'Ajouté avec succès', titre);
         },
         error: (err: any) => {
-          console.error(`Erreur enregistrement ${id}`, err);
-          this.afficherErreurTemporaire(this.messageErreur(err, "L'enregistrement a échoué", true));
+          console.error(`Erreur enregistrement ${id}`, err, err?.error);
+          this.notifierErreur(err, "L'enregistrement a échoué", titre, true);
         },
       });
     }
@@ -774,8 +1041,6 @@ export class Parametre implements OnInit {
     this.fixerAnneeEnCours(ligneId);
     this.toast.success('Année en cours définie', this.actif().label);
   }
-
-  // ---------- SUPPRESSION ----------
 
   supprimer(ligneId: number) {
     const id = this.actifId();
@@ -790,7 +1055,7 @@ export class Parametre implements OnInit {
 
     const ligne = this.lignes().find((l) => l['id'] === ligneId);
     const champ =
-      this.actif().champs.find((c) => c.cle.toLowerCase().includes('libelle')) ??
+      this.actif().champs.find((c) => c.cle.toLowerCase().includes('libelle') || c.cle === 'nom') ??
       this.actif().champs[0];
 
     this.elementASupprimer.set(ligne && champ ? String(ligne[champ.cle] ?? '-') : '-');
@@ -806,10 +1071,8 @@ export class Parametre implements OnInit {
     this.idASupprimer = null;
   }
 
-  clicFondSuppression(e: MouseEvent) {
-    if (e.target === this.suppressionModal().nativeElement) {
-      this.annulerSuppression();
-    }
+  clicFondSuppression(_e: MouseEvent) {
+    // La modale de suppression reste ouverte en cas de clic à l'extérieur
   }
 
   confirmerSuppression() {
@@ -830,13 +1093,11 @@ export class Parametre implements OnInit {
         },
         error: (err: any) => {
           console.error(`Erreur suppression ${id}`, err);
-          this.toast.error(this.messageErreur(err, 'La suppression a échoué'), titre);
+          this.notifierErreur(err, 'La suppression a échoué', titre);
         },
       });
     }
   }
-
-  // ---------- CLÔTURE GLOBALE ----------
 
   ouvrirClotureTout() {
     if (this.actifId() !== 'annee') return;
@@ -855,10 +1116,8 @@ export class Parametre implements OnInit {
     this.clotureOuverte.set(false);
   }
 
-  clicFondCloture(e: MouseEvent) {
-    if (e.target === this.clotureModal().nativeElement) {
-      this.annulerClotureTout();
-    }
+  clicFondCloture(_e: MouseEvent) {
+    // La modale de clôture reste ouverte en cas de clic à l'extérieur
   }
 
   confirmerClotureTout() {
@@ -881,7 +1140,7 @@ export class Parametre implements OnInit {
           continue;
         }
 
-        const payload = { ...ligne, cloture: true };
+        const payload = this.formaterPayloadAnnee(ligne);
 
         a.update(ligne['id'], payload).subscribe({
           next: () => {
@@ -895,7 +1154,7 @@ export class Parametre implements OnInit {
           error: (err: any) => {
             console.error(`Erreur clôture ${id}`, err);
             this.enClotureTout.set(false);
-            this.toast.error(this.messageErreur(err, 'La clôture a échoué'), titre);
+            this.notifierErreur(err, 'La clôture a échoué', titre);
           },
         });
       }

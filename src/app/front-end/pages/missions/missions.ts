@@ -43,7 +43,10 @@ function datesValides(g: AbstractControl): ValidationErrors | null {
 }
 
 function extraire(data: any): any[] {
-  return Array.isArray(data) ? data : (data?.content ?? data?.data ?? []);
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.content)) return data.content;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
 }
 
 @Component({
@@ -60,8 +63,6 @@ export class Missions implements OnInit {
   modalSuppression = viewChild.required<ElementRef<HTMLDialogElement>>('modalSuppression');
 
   missions = signal<Mission[]>([]);
-
-  // Initialisé à vide pour n'utiliser que les vrais IDs de la base de données
   annees = signal<any[]>([]);
   postes = signal<any[]>([]);
   typesMission = signal<any[]>([]);
@@ -69,6 +70,7 @@ export class Missions implements OnInit {
   activeTab = signal<OngletMission>('INSPECTION');
   editId = signal<number | null>(null);
   deleteId = signal<number | null>(null);
+  erreurEnregistrement = signal<string>('');
 
   form = this.fb.nonNullable.group(
     {
@@ -105,7 +107,7 @@ export class Missions implements OnInit {
   }
 
   categorieDe(m: Mission): OngletMission {
-    const type = this.typesMission().find((t) => t['id'] === m.idTypeMission);
+    const type = this.typesMission().find((t) => Number(t['id']) === Number(m.idTypeMission));
     const texte = String(type?.['categorieMission'] ?? m.codeTypeMission ?? '').toLowerCase();
     return texte.includes('audit') ? 'AUDIT' : 'INSPECTION';
   }
@@ -179,8 +181,20 @@ export class Missions implements OnInit {
         if (adresse === 'api/annees' && this.editId() === null && liste.length > 0) {
           const annee2026 =
             liste.find((a) => String(a['libelleAnnee']) === '2026') ?? liste[0];
-          if (annee2026?.['id']) {
+          if (annee2026?.['id'] && Number(this.form.controls.idAnnee.value) <= 0) {
             this.form.patchValue({ idAnnee: annee2026['id'] });
+          }
+        }
+
+        if (adresse === 'api/type-missions' && this.editId() === null && liste.length > 0) {
+          const motCle = this.activeTab() === 'AUDIT' ? 'audit' : 'inspect';
+          const type = liste.find((t) =>
+            String(t['categorieMission'] ?? t['codeTypeMission'] ?? '')
+              .toLowerCase()
+              .includes(motCle),
+          );
+          if (type?.['id'] && Number(this.form.controls.idTypeMission.value) <= 0) {
+            this.form.patchValue({ idTypeMission: type['id'] });
           }
         }
 
@@ -229,7 +243,7 @@ export class Missions implements OnInit {
                 if (adresse === 'api/annees' && this.editId() === null) {
                   const annee2026 =
                     rechargee.find((a) => String(a['libelleAnnee']) === '2026') ?? rechargee[0];
-                  if (annee2026?.['id']) {
+                  if (annee2026?.['id'] && Number(this.form.controls.idAnnee.value) <= 0) {
                     this.form.patchValue({ idAnnee: annee2026['id'] });
                   }
                 }
@@ -246,7 +260,7 @@ export class Missions implements OnInit {
   }
 
   ouvrir(mission?: Mission) {
-    this.chargerListes();
+    this.erreurEnregistrement.set('');
 
     const listeAnnees = this.annees();
     const anneeParDefaut =
@@ -285,19 +299,25 @@ export class Missions implements OnInit {
           .toLowerCase()
           .includes(motCle),
       );
-      if (type) this.form.patchValue({ idTypeMission: type['id'] });
+      if (type) {
+        this.form.patchValue({ idTypeMission: type['id'] });
+      }
     }
 
     this.editId.set(mission ? mission.id : null);
+    this.chargerListes();
     this.modal().nativeElement.showModal();
   }
 
   fermer() {
+    this.erreurEnregistrement.set('');
     this.modal().nativeElement.close();
     this.editId.set(null);
   }
 
   enregistrer() {
+    this.erreurEnregistrement.set('');
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -305,18 +325,23 @@ export class Missions implements OnInit {
 
     const v = this.form.getRawValue();
     const idAnnee = Number(v.idAnnee);
-    const idPoste = Number(v.idPoste);
     const idTypeMission = Number(v.idTypeMission);
 
-    if (idAnnee <= 0 || idPoste <= 0 || idTypeMission <= 0) {
+    if (idAnnee <= 0 || idTypeMission <= 0) {
       this.form.markAllAsTouched();
+      this.erreurEnregistrement.set(
+        "Veuillez sélectionner une année d'exercice et un type de mission valides.",
+      );
       return;
     }
 
     const donnees = {
-      ...v,
+      codeMission: String(v.codeMission ?? '').trim(),
+      dateDebut: String(v.dateDebut ?? '').trim(),
+      dateFin: String(v.dateFin ?? '').trim(),
+      localisation: String(v.localisation ?? '').trim(),
+      objet: String(v.objet ?? '').trim(),
       idAnnee,
-      idPoste,
       idTypeMission,
     };
 
@@ -328,11 +353,26 @@ export class Missions implements OnInit {
 
     requete.subscribe({
       next: () => {
+        this.erreurEnregistrement.set('');
         this.chargerMissions();
         this.fermer();
       },
       error: (err: any) => {
-        console.error('Erreur enregistrement mission :', err.error ?? err);
+        const msgBackend = err?.error?.message ?? err?.message;
+        if (err?.status === 409) {
+          this.erreurEnregistrement.set(
+            msgBackend || 'Conflit (409) : ce code de mission existe déjà ou viole une contrainte côté serveur.',
+          );
+        } else {
+          this.erreurEnregistrement.set(
+            msgBackend || "Erreur lors de l'enregistrement de la mission.",
+          );
+        }
+        console.error('Erreur enregistrement mission :', {
+          status: err?.status,
+          payload: donnees,
+          erreur: err?.error ?? err,
+        });
       },
     });
   }
@@ -365,5 +405,9 @@ export class Missions implements OnInit {
 
   clicFond(e: MouseEvent) {
     if (e.target === this.modal().nativeElement) this.fermer();
+  }
+
+  clicFondSuppression(e: MouseEvent) {
+    if (e.target === this.modalSuppression().nativeElement) this.annulerSuppression();
   }
 }
